@@ -1,0 +1,143 @@
+{
+  "name": "Competitors' new Facebook and Instagram ads to Slack every morning",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Competitors' new Meta ads, every morning\nRuns [Meta Ads Library History](https://apify.com/storequant/meta-ads-library-history) on your competitors' domains, keeps the ads that started in the last day and posts one digest to Slack: brand, headline, days running and the Ad Library link.\n\n**Set up**\n1. Add your Apify API token (console.apify.com > Settings > API & Integrations).\n2. Put your competitors in `domains`.\n3. Connect Slack and pick the channel.",
+        "height": 300,
+        "width": 420
+      },
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "name": "Every morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "VGEMN34nNr5HKCq1d",
+          "cachedResultName": "storequant/meta-ads-library-history"
+        },
+        "actorInputMode": "json",
+        "customBody": "{\n  \"domains\": [\n    \"ridge.com\",\n    \"trueclassictees.com\",\n    \"goli.com\"\n  ],\n  \"startDateFrom\": \"1 day\",\n  \"sortBy\": \"newest\",\n  \"maxResults\": 200\n}",
+        "memory": 256
+      },
+      "name": "New ads from competitors",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "credentials": {
+        "apifyApi": {
+          "id": "",
+          "name": "Apify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map((i) => i.json);\nconst lines = items.map((a) => `• *${a.brandName}*: ${a.title || a.body?.slice(0, 80) || a.format} (${a.format}) ${a.adLibraryURL}`);\nreturn [{ json: { text: `*${items.length} new competitor ads since yesterday*\\n` + lines.join('\\n') } }];"
+      },
+      "name": "One Slack digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#competitors"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        780,
+        0
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every morning": {
+      "main": [
+        [
+          {
+            "node": "New ads from competitors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New ads from competitors": {
+      "main": [
+        [
+          {
+            "node": "One Slack digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Slack digest": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

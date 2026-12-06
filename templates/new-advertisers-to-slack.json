@@ -1,0 +1,143 @@
+{
+  "name": "Stores that started advertising on Meta to Slack every morning",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## New Meta advertisers, every morning\nRuns [New Advertisers Finder](https://apify.com/storequant/new-advertisers-finder): the stores whose first Facebook or Instagram ad started in the last day, with platform, plan and sales estimate. A daily lead list for agencies and SaaS selling to ecommerce.\n\n**Set up**\n1. Add your Apify API token.\n2. Narrow it with `platform`, `countries` or `storeCategory`.\n3. Connect Slack and pick the channel.",
+        "height": 300,
+        "width": 420
+      },
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "name": "Every morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "hJIWiwlxVD2H8CQGk",
+          "cachedResultName": "storequant/new-advertisers-finder"
+        },
+        "actorInputMode": "json",
+        "customBody": "{\n  \"startedSince\": \"1 day\",\n  \"platform\": \"shopify\",\n  \"countries\": [\n    \"US\"\n  ],\n  \"maxResults\": 200\n}",
+        "memory": 256
+      },
+      "name": "Stores that just started advertising",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "credentials": {
+        "apifyApi": {
+          "id": "",
+          "name": "Apify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map((i) => i.json);\nconst lines = items.map((a) => `• *${a.pageName || a.domain}* ${a.domain}: ${a.adsTotal} ads launched, ${a.platform}${a.estimatedMonthlySalesUsd ? ', est. $' + a.estimatedMonthlySalesUsd + ' a month' : ''} ${a.firstAdUrl || ''}`);\nreturn [{ json: { text: `*${items.length} stores started advertising on Meta yesterday*\\n` + lines.join('\\n') } }];"
+      },
+      "name": "One Slack digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#leads"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        780,
+        0
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every morning": {
+      "main": [
+        [
+          {
+            "node": "Stores that just started advertising",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stores that just started advertising": {
+      "main": [
+        [
+          {
+            "node": "One Slack digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Slack digest": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

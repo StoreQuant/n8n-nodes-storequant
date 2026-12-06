@@ -1,0 +1,134 @@
+{
+  "name": "Winning ads in your niche to a Google Sheet every Monday",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Winning ads in your niche, every Monday\nRuns [Winning Ads Finder](https://apify.com/storequant/winning-ads-finder) for your category and appends the highest-scored live Facebook and Instagram ads to a swipe-file sheet: win score, brand, headline, copy, video and landing page.\n\n**Set up**\n1. Add your Apify API token.\n2. Set `categories` (skincare, supplements, pet supplies, apparel...).\n3. Connect Google Sheets and paste the sheet URL.",
+        "height": 300,
+        "width": 420
+      },
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "name": "Every Monday",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "JJqI88oUOE8NzVPk5",
+          "cachedResultName": "storequant/winning-ads-finder"
+        },
+        "actorInputMode": "json",
+        "customBody": "{\n  \"categories\": [\n    \"skincare\"\n  ],\n  \"maxResults\": 100\n}",
+        "memory": 256
+      },
+      "name": "Winning ads this week",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "credentials": {
+        "apifyApi": {
+          "id": "",
+          "name": "Apify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "name": "Append to the swipe file",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        520,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every Monday": {
+      "main": [
+        [
+          {
+            "node": "Winning ads this week",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Winning ads this week": {
+      "main": [
+        [
+          {
+            "node": "Append to the swipe file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

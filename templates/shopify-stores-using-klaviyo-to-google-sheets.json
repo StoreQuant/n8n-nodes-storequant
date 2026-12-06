@@ -1,0 +1,122 @@
+{
+  "name": "Shopify stores using Klaviyo to a Google Sheet",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Shopify stores using Klaviyo, into a sheet\nRuns [Shopify Store Leads](https://apify.com/storequant/shopify-store-leads) for stores that run Klaviyo and appends each one to Google Sheets with plan, country, traffic, apps and Meta ads. Swap `app` for any app (recharge, yotpo, gorgias...).\n\n**Set up**\n1. Add your Apify API token.\n2. Connect Google Sheets and paste the sheet URL.",
+        "height": 300,
+        "width": 420
+      },
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -340
+      ]
+    },
+    {
+      "parameters": {},
+      "name": "Run it",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "PsfgpPrwwj4eAs0Eh",
+          "cachedResultName": "storequant/shopify-store-leads"
+        },
+        "actorInputMode": "json",
+        "customBody": "{\n  \"app\": \"klaviyo\",\n  \"platform\": \"shopify\",\n  \"countries\": [\n    \"US\"\n  ],\n  \"maxResults\": 500\n}",
+        "memory": 256
+      },
+      "name": "Shopify stores using Klaviyo",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "credentials": {
+        "apifyApi": {
+          "id": "",
+          "name": "Apify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "name": "Append to the sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        520,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Run it": {
+      "main": [
+        [
+          {
+            "node": "Shopify stores using Klaviyo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shopify stores using Klaviyo": {
+      "main": [
+        [
+          {
+            "node": "Append to the sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

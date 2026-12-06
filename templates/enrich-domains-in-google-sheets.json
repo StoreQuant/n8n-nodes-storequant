@@ -1,0 +1,161 @@
+{
+  "name": "Enrich a Google Sheet of store domains with ads, revenue and traffic",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Enrich a sheet of domains\nReads a `domain` column from Google Sheets, runs [Domain to Brand Intelligence](https://apify.com/storequant/domain-to-brand-intelligence) on each and appends one row per brand: Meta and Google ads, store platform and plan, apps, traffic, reviews, revenue and ad spend estimates.\n\n**Set up**\n1. Add your Apify API token.\n2. Connect Google Sheets; the `Domains` tab needs a `domain` column, results go to the `Enriched` tab.",
+        "height": 300,
+        "width": 420
+      },
+      "name": "About this workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -340
+      ]
+    },
+    {
+      "parameters": {},
+      "name": "Run it",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Domains"
+        },
+        "options": {}
+      },
+      "name": "Read the domains",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        260,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "GP5ef5f7usxGL1OcK",
+          "cachedResultName": "storequant/domain-to-brand-intelligence"
+        },
+        "actorInputMode": "json",
+        "customBody": "={{ JSON.stringify({ domains: [$json.domain], includeEstimates: true }) }}",
+        "memory": 256
+      },
+      "name": "Brand record per domain",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ],
+      "credentials": {
+        "apifyApi": {
+          "id": "",
+          "name": "Apify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Enriched"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "name": "Append to Enriched",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        780,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Run it": {
+      "main": [
+        [
+          {
+            "node": "Read the domains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the domains": {
+      "main": [
+        [
+          {
+            "node": "Brand record per domain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brand record per domain": {
+      "main": [
+        [
+          {
+            "node": "Append to Enriched",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
