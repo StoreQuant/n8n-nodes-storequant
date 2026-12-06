@@ -65,7 +65,7 @@ Brand operations take the brand's UUID or its public slug (for example `ridge`);
 
 Ready workflows in [`templates/`](templates) run [StoreQuant's Apify actors](https://apify.com/storequant) through the
 official Apify node, with your Apify API token. In n8n: **Workflows > Import from URL** and paste the file's raw URL
-(`https://raw.githubusercontent.com/felipemichelin/n8n-nodes-storequant/main/templates/<file>`).
+(`https://raw.githubusercontent.com/StoreQuant/n8n-nodes-storequant/main/templates/<file>`).
 
 | Template | Actor | Output |
 |---|---|---|

@@ -13,7 +13,7 @@ export class StoreQuantApi implements ICredentialType {
 
 	icon: Icon = { light: 'file:../icons/storequant.svg', dark: 'file:../icons/storequant.dark.svg' };
 
-	documentationUrl = 'https://github.com/felipemichelin/n8n-nodes-storequant#credentials';
+	documentationUrl = 'https://github.com/StoreQuant/n8n-nodes-storequant#credentials';
 
 	properties: INodeProperties[] = [
 		{

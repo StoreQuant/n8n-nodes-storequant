@@ -6,12 +6,12 @@
 	"resources": {
 		"credentialDocumentation": [
 			{
-				"url": "https://github.com/felipemichelin/n8n-nodes-storequant#credentials"
+				"url": "https://github.com/StoreQuant/n8n-nodes-storequant#credentials"
 			}
 		],
 		"primaryDocumentation": [
 			{
-				"url": "https://github.com/felipemichelin/n8n-nodes-storequant#readme"
+				"url": "https://github.com/StoreQuant/n8n-nodes-storequant#readme"
 			}
 		]
 	}
