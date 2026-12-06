@@ -1,0 +1,542 @@
+{
+  "name": "Email a weekly AI competitor brief from rivals' Meta ads, hooks and offers with Apify and Gemini",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Weekly Rival File: an AI competitor brief from your rivals' ads, offers and pages\n\n### How it works\nThis workflow helps ecommerce founders, growth leads and creative strategists see what their rivals did this week and what to make in response, in one email every Monday. It pulls a brand record for you and each rival from [Domain to Brand Intelligence](https://apify.com/storequant/domain-to-brand-intelligence): live and new Meta ads, ad lifespan, ad networks, traffic, reviews, catalog, price and TikTok Shop sales. It pulls each rival's longest-running live ads and every ad they started this week from [Meta Ads Library History](https://apify.com/storequant/meta-ads-library-history). It pulls their most-used hooks with angle and format from [Ad Transcripts and Hooks Search](https://apify.com/storequant/ad-transcripts-hooks-search), and their moves of the week (launch bursts, new offers, new and changed landing pages, creator whitelisting, tool changes) from [Advertiser Trigger Feed](https://apify.com/storequant/advertiser-trigger-feed). A Code node turns it all into one evidence pack where every fact has an id. Gemini writes the brief from that pack only: a headline, what changed, what each rival is betting on, three hooks and three ad briefs to make, each citing its evidence. The email shows a scoreboard of you against your rivals, the brief, and the rivals' longest-running ads with their creatives, and every citation links to its source.\n\n### Setup\n1. Add an Apify credential to the five Apify nodes (Apify Console, Settings, API and Integrations, copy your API token).\n2. Add a Google Gemini credential to the Gemini chat model node (a free API key from Google AI Studio works).\n3. Add a Gmail credential to the email node.\n4. In Settings, put your store's domain, two to four rival domains, and the email address that gets the report.\n5. Run it once by hand to see your first Rival File, then activate it. It runs every Monday at 7:00.\n\n### Customization\nSwap the Gemini model for OpenAI or Anthropic in the chat model slot; the prompt and output parser stay the same. Set includeEstimates to true in Settings to add 30-day revenue and Meta ad spend estimates to the scoreboard. Change the look-back window in the two weekly nodes, or send the HTML to Slack, Notion or Google Docs instead of Gmail.",
+        "height": 1040,
+        "width": 420,
+        "color": 6
+      },
+      "id": "9bb2e78a-4831-531e-aadc-1d84157075fe",
+      "name": "Template overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "429725b0-4eb8-5f8f-be04-7940788b4aee",
+      "name": "Every Monday at 7",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a7402771-d6f8-555f-aad4-4ad0a3862009",
+              "name": "yourDomain",
+              "value": "im8health.com",
+              "type": "string"
+            },
+            {
+              "id": "95d20b74-bf5f-5e26-800b-893f351bf338",
+              "name": "rivalDomains",
+              "value": "drinkag1.com, cymbiotika.com, ritual.com",
+              "type": "string"
+            },
+            {
+              "id": "f971bee5-83d2-5802-a113-2788449dab7c",
+              "name": "reportTo",
+              "value": "you@yourstore.com",
+              "type": "string"
+            },
+            {
+              "id": "3de38c50-ae81-568c-bde5-94311feb6a16",
+              "name": "provenAdsPerRival",
+              "value": 5,
+              "type": "number"
+            },
+            {
+              "id": "4e87e7c7-b1f7-5bf7-af61-66a506242f37",
+              "name": "includeEstimates",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a616a761-447a-5476-9a0c-5f85d0e2cba4",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "GP5ef5f7usxGL1OcK",
+          "cachedResultName": "storequant/domain-to-brand-intelligence"
+        },
+        "actorInputMode": "json",
+        "customBody": "={{ JSON.stringify({ domains: [String($('Settings').first().json.yourDomain).trim(), ...String($('Settings').first().json.rivalDomains).split(',').map((s) => s.trim()).filter(Boolean)], includeEstimates: $('Settings').first().json.includeEstimates === true }) }}",
+        "memory": 256
+      },
+      "id": "90437e8c-da44-5372-abf7-24c78a021b92",
+      "name": "Get brand records",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "VGEMN34nNr5HKCq1d",
+          "cachedResultName": "storequant/meta-ads-library-history"
+        },
+        "actorInputMode": "json",
+        "customBody": "={{ JSON.stringify({ domains: String($('Settings').first().json.rivalDomains).split(',').map((s) => s.trim()).filter(Boolean), status: 'active', sortBy: 'longestRunning', maxResults: 15 }) }}",
+        "memory": 256
+      },
+      "id": "0b303160-d77a-5e2b-a2a2-0677baed71c3",
+      "name": "Get rivals' longest-running live ads",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 2,
+      "position": [
+        700,
+        0
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "VGEMN34nNr5HKCq1d",
+          "cachedResultName": "storequant/meta-ads-library-history"
+        },
+        "actorInputMode": "json",
+        "customBody": "={{ JSON.stringify({ domains: String($('Settings').first().json.rivalDomains).split(',').map((s) => s.trim()).filter(Boolean), startDateFrom: '7 days', sortBy: 'newest', maxResults: 60 }) }}",
+        "memory": 256
+      },
+      "id": "2604f3b1-f25e-5ec2-833e-6581f7d8a7e5",
+      "name": "Get ads rivals started this week",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 2,
+      "position": [
+        920,
+        0
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "CLR3B7GNLPZbX5GAM",
+          "cachedResultName": "storequant/ad-transcripts-hooks-search"
+        },
+        "actorInputMode": "json",
+        "customBody": "={{ JSON.stringify({ mode: 'hooks', domains: String($('Settings').first().json.rivalDomains).split(',').map((s) => s.trim()).filter(Boolean), sortBy: 'mostAds', maxResults: 8 }) }}",
+        "memory": 256
+      },
+      "id": "fbc8dd51-2497-5b5c-91ea-25361caa9c46",
+      "name": "Get rivals' top hooks",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        0
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "nlFletUsCEXbOslUN",
+          "cachedResultName": "storequant/advertiser-trigger-feed"
+        },
+        "actorInputMode": "json",
+        "customBody": "={{ JSON.stringify({ domains: String($('Settings').first().json.rivalDomains).split(',').map((s) => s.trim()).filter(Boolean), since: '7 days', maxResults: 60 }) }}",
+        "memory": 256
+      },
+      "id": "aa0164b3-5248-54ad-b67f-e5cb5980157f",
+      "name": "Get rivals' moves this week",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        0
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turns the five actor pulls into one evidence pack: a scoreboard for every brand, then each rival's proven ads,\n// this week's launches, top hooks and moves. Every fact gets an id (E1, E2...) that the AI must cite.\nconst S = $('Settings').first().json;\nconst host = (v) => String(v ?? '').trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/^www\\./, '').replace(/[/?#].*$/, '');\nconst list = (v) => String(v ?? '').split(',').map(host).filter(Boolean);\nconst you = list(S.yourDomain)[0];\nconst rivals = list(S.rivalDomains).filter((d) => d !== you);\nconst rows = (node) => {\n  try { return $(node).all().map((i) => i.json).filter((j) => j && !j.error && Object.keys(j).length); } catch { return []; }\n};\nconst brandRows = rows('Get brand records');\nconst winners = rows('Get rivals\\' longest-running live ads');\nconst fresh = rows('Get ads rivals started this week');\nconst hooks = rows('Get rivals\\' top hooks');\nconst moves = rows('Get rivals\\' moves this week');\nif (!brandRows.length && !winners.length && !fresh.length && !hooks.length && !moves.length) {\n  throw new Error('Every Apify pull came back empty or failed. Check the Apify credential and the domains in Settings.');\n}\n\nconst domainOf = (r) => host(r.brandDomain || r.domain || r.scopeName || r.inputValue || r.brand?.domain);\nconst clip = (t, n) => { t = String(t ?? '').replace(/\\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };\nconst pathOf = (u) => { try { const x = new URL(u.startsWith('http') ? u : 'https://' + u); return x.hostname.replace(/^www\\./, '') + x.pathname.replace(/\\/$/, ''); } catch { return clip(u, 80); } };\nconst count = (arr, key) => Object.entries(arr.reduce((m, x) => { const k = key(x); if (k) m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]);\nconst evidence = [];\nconst cite = (fact) => { evidence.push(fact); return `E${evidence.length}`; };\n\nconst scoreboard = (d) => {\n  const b = brandRows.find((r) => domainOf(r) === d);\n  if (!b) return null;\n  const m = b.metaAds ?? {}, t = b.traffic ?? {}, c = b.catalog ?? {}, s = b.store ?? {}, e = b.estimates;\n  const row = {\n    brand: b.brandName || d,\n    domain: d,\n    category: b.category,\n    metaAdsLive: m.running ?? b.metaAdsRunning,\n    metaAdsNew7d: m.new7d,\n    metaAdsNew30d: m.new30d ?? b.metaAdsNew30d,\n    metaAdsStopped30d: m.stopped30d ?? b.metaAdsStopped30d,\n    avgAdLifespanDays: m.avgLifespanDays,\n    liveVideoAds: m.runningVideo,\n    liveImageAds: m.runningImage,\n    liveLandingPages: m.liveLandingPages,\n    facebookPages: m.facebookPages,\n    adNetworks: b.adNetworksRunning,\n    monthlyVisits: t.monthlyVisits ?? b.monthlyVisits,\n    visitsChangePct: t.visitsChange == null ? null : Math.round(t.visitsChange * 1000) / 10,\n    topTrafficSource: t.topTrafficSource,\n    reviews: b.reviews?.total ?? b.reviewsTotal,\n    rating: b.reviews?.avgRating ?? b.avgRating,\n    products: c.products ?? b.products,\n    medianPrice: c.medianPrice ?? b.medianPrice,\n    productsOnSale: c.onSale,\n    newProducts30d: c.new30d,\n    priceCuts30d: c.priceCuts30d,\n    tiktokShopUnits30d: b.tiktokShopUnits30d,\n    subscriptionProducts: s.subscriptionProducts,\n    runningSplitTests: s.runningSplitTests,\n    runningPriceTests: s.runningPriceTests,\n    toolsInStack: b.techStackCount,\n    revenue30dEstimate: e ? b.revenue30dEstimate : undefined,\n    metaAdSpend30dEstimate: e ? b.metaAdSpend30dEstimate : undefined,\n  };\n  for (const k of Object.keys(row)) if (row[k] == null) delete row[k];\n  row.id = cite({ kind: 'brand record', brand: row.brand, label: `${row.brand} brand record`, url: b.storequantUrl || `https://${d}` });\n  return row;\n};\n\nconst MOVE_RANK = { launch_burst: 1, storefront_offer: 2, new_landing_pages: 3, lander_changed: 4, new_whitelisting_pairs: 5, format_mix_shift: 6, tool_stack_changed: 7, ads_refreshed: 8, ad_milestone: 9, new_pages_linked: 10 };\nconst describeMove = (m) => {\n  const x = m.details ?? {};\n  switch (m.type) {\n    case 'launch_burst': return `launched ${x.newAds} ads in a day against a usual ${x.median28d}`;\n    case 'storefront_offer': return 'storefront offer: ' + (x.changes ?? []).map((c) => `${String(c.change).replace(/_/g, ' ')} ${c.value ?? ''}`.trim()).join(', ');\n    case 'new_landing_pages': return `new landing page${x.newUrls === 1 ? '' : 's'}: ${(x.sampleUrls ?? []).map(pathOf).join(', ')}`;\n    case 'lander_changed': return `changed the ${(x.changes ?? []).join(', ')} of ${pathOf(x.url || x.pageUrl || '')} (${x.activeAds ?? '?'} live ads point there)`;\n    case 'new_whitelisting_pairs': return `new creator whitelisting: ${m.pairs ?? 1} creator page${(m.pairs ?? 1) === 1 ? '' : 's'} started running the brand's ads`;\n    case 'format_mix_shift': return `${x.format} share of new ads ${x.direction} from ${x.baselineSharePts}% to ${x.currentSharePts}%`;\n    case 'tool_stack_changed': return `${x.kind} ${String(x.toolKey).replace(/_/g, ' ')}${x.fromToolKey ? ` (was ${x.fromToolKey})` : ''} on the site`;\n    case 'ads_refreshed': return `refreshed ${x.refreshedAds} ads with new creative`;\n    case 'ad_milestone': return `a ${String(x.format || '').toLowerCase()} ad passed ${x.runningDays} days live`;\n    case 'new_pages_linked': return `${x.newPages} new Facebook page${x.newPages === 1 ? '' : 's'} linked to the brand`;\n    default: return String(m.type).replace(/_/g, ' ');\n  }\n};\n\nconst rivalPack = (d) => {\n  const w = winners.filter((a) => domainOf(a) === d && a.isActive !== false).sort((a, b) => (b.daysRunning ?? 0) - (a.daysRunning ?? 0)).slice(0, Number(S.provenAdsPerRival) || 5);\n  const f = fresh.filter((a) => domainOf(a) === d);\n  const h = hooks.filter((x) => domainOf(x) === d).sort((a, b) => (b.ads ?? 0) - (a.ads ?? 0)).slice(0, 5);\n  const mv = moves.filter((x) => domainOf(x) === d);\n  const started = mv.filter((x) => x.type === 'ads_started').reduce((n, x) => n + (x.ads ?? 0), 0);\n  const stopped = mv.filter((x) => x.type === 'ads_stopped').reduce((n, x) => n + (x.ads ?? 0), 0);\n  const whitelisting = mv.filter((x) => x.type === 'new_whitelisting_pairs').length;\n  const ranked = mv.filter((x) => MOVE_RANK[x.type]).sort((a, b) => MOVE_RANK[a.type] - MOVE_RANK[b.type]);\n  const keptTypes = new Set();\n  for (const x of ranked) if (x.type === 'new_whitelisting_pairs') x.pairs = whitelisting;\n  const notable = ranked.filter((x) => (x.type === 'new_whitelisting_pairs' || x.type === 'ad_milestone' ? (keptTypes.has(x.type) ? false : keptTypes.add(x.type)) : true)).slice(0, 8);\n  const adFact = (a, kind) => ({\n    kind, brand: a.brandName || d, label: clip(a.title || a.body || 'Ad', 70), url: a.adLibraryURL,\n    image: a.imageUrls?.[0] || a.videoPreviewUrls?.[0] || null, days: a.daysRunning, format: a.format,\n  });\n  return {\n    domain: d,\n    scoreboard: scoreboard(d),\n    provenAds: w.map((a) => ({\n      id: cite(adFact(a, 'proven ad')),\n      daysLive: a.daysRunning, started: a.startDate, format: a.format, adScore: a.adScore?.score,\n      headline: clip(a.title, 120), copy: clip(a.body, 260), cta: a.ctaText, landingPage: a.linkUrl ? pathOf(a.linkUrl) : null,\n    })),\n    thisWeek: {\n      adsStarted: started || f.length, adsStopped: stopped, newWhitelistingPairs: whitelisting,\n      formats: Object.fromEntries(count(f, (a) => a.format)),\n      topLandingPages: count(f, (a) => a.linkUrl && pathOf(a.linkUrl)).slice(0, 4).map(([page, ads]) => ({ page, ads })),\n      topCtas: count(f, (a) => a.ctaText).slice(0, 3).map(([cta, ads]) => ({ cta, ads })),\n      samples: f.slice(0, 4).map((a) => ({ id: cite(adFact(a, 'new ad')), started: a.startDate, format: a.format, headline: clip(a.title, 100), copy: clip(a.body, 180) })),\n    },\n    topHooks: h.map((x) => ({\n      id: cite({ kind: 'hook', brand: x.scopeName || d, label: clip(x.hook, 90), url: x.exampleAdURLs?.[0] || x.adLibraryURL }),\n      hook: clip(x.hook, 160), type: x.hookType, angle: x.angle, awareness: x.awareness, offer: x.offerType,\n      ads: x.ads, liveSharePct: x.shareActive == null ? null : Math.round(x.shareActive * 100), medianDaysLive: x.medianDaysLive, format: x.format,\n    })),\n    moves: notable.map((x) => ({ id: cite({ kind: 'move', brand: x.brandName || d, label: describeMove(x), url: x.evidenceUrl || x.sampleAdURLs?.[0] || x.storequantUrl }), on: x.occurredOn, move: describeMove(x) })),\n  };\n};\n\nconst pack = {\n  generatedFor: you,\n  dataAsOf: [...brandRows, ...winners, ...moves].map((r) => String(r.dataAsOf || '').slice(0, 10)).filter(Boolean).sort().pop() || null,\n  you: you ? scoreboard(you) : null,\n  rivals: rivals.map(rivalPack),\n};\nreturn [{ json: { pack, evidence, packText: JSON.stringify(pack) } }];\n"
+      },
+      "id": "b7c0a050-4359-5440-a561-d61d9debead9",
+      "name": "Build the evidence pack",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1620,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a senior ecommerce competitive analyst. Write this week's Rival File for {{ $json.pack.you?.brand ?? $json.pack.generatedFor }}: a one-page read for its founder, growth lead and creative team on what its rivals are doing and what to do about it this week.\n\nThe evidence pack below is everything you know. Every fact in it has an id (E1, E2, ...).\n\nRules:\n- Every finding, play, hook and brief cites the ids it stands on in its \"evidence\" list. Use only ids that exist in the pack.\n- Use only numbers that appear in the pack. Never invent a number, a date, a product or a result.\n- A rival's ad that has stayed live for many days, or a hook used across many ads, is something that rival tested and kept: that is the strongest evidence. A burst of new ads, a new landing page, a changed headline or a new offer is what a rival is testing now.\n- Compare against {{ $json.pack.you?.brand ?? $json.pack.generatedFor }}'s own scoreboard wherever it sharpens the point (ad volume, ad lifespan, price, reviews, traffic, TikTok Shop).\n- A metric missing from a scoreboard is simply not part of this week's pack: leave it out. Never write \"no data\", \"not available\" or \"you have no ...\".\n- State what the evidence shows, not guesses about its effect on {{ $json.pack.you?.brand ?? $json.pack.generatedFor }} (no \"this threatens your traffic\").\n- Write short, plain, decisive sentences for busy operators. Call the brand \"you\". No hedging, no disclaimers, no filler, no emojis.\n- The hooks and briefs are for {{ $json.pack.you?.brand ?? $json.pack.generatedFor }} to make: adapt the angle to its products and voice, never copy a rival's words or claims.\n- Never write a health, efficacy, scientific or product claim of your own. Where a brief needs one, write [your proof point] for the team to fill with an approved claim.\n\nEvidence pack:\n{{ $json.packText }}\n",
+        "hasOutputParser": true
+      },
+      "id": "9feca43f-9644-588b-818a-b1738070357a",
+      "name": "Write the Rival File",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1860,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-flash-latest",
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "id": "5eed3c23-7bda-5374-914b-be77cabac497",
+      "name": "Gemini chat model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"headline\": { \"type\": \"string\", \"description\": \"The single most important thing about the rivals this week, at most 14 words\" },\n    \"operatorBrief\": { \"type\": \"string\", \"description\": \"What changed and what to do, at most 110 words\" },\n    \"findings\": { \"type\": \"array\", \"description\": \"4 to 6 findings, most important first\", \"items\": { \"type\": \"object\", \"properties\": {\n      \"title\": { \"type\": \"string\" }, \"detail\": { \"type\": \"string\", \"description\": \"2 to 3 sentences\" },\n      \"evidence\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } } }, \"required\": [\"title\", \"detail\", \"evidence\"] } },\n    \"rivalPlays\": { \"type\": \"array\", \"description\": \"One per rival\", \"items\": { \"type\": \"object\", \"properties\": {\n      \"brand\": { \"type\": \"string\" }, \"play\": { \"type\": \"string\", \"description\": \"What this rival is betting on right now, one sentence\" },\n      \"threat\": { \"type\": \"string\", \"enum\": [\"high\", \"medium\", \"low\"] },\n      \"evidence\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } } }, \"required\": [\"brand\", \"play\", \"threat\", \"evidence\"] } },\n    \"hooksToTest\": { \"type\": \"array\", \"description\": \"3 opening lines for the brand to test\", \"items\": { \"type\": \"object\", \"properties\": {\n      \"hook\": { \"type\": \"string\", \"description\": \"The opening line, written for the brand\" },\n      \"why\": { \"type\": \"string\", \"description\": \"Which rival proved the angle and how, one sentence\" },\n      \"evidence\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } } }, \"required\": [\"hook\", \"why\", \"evidence\"] } },\n    \"briefs\": { \"type\": \"array\", \"description\": \"3 ad briefs to make this week\", \"items\": { \"type\": \"object\", \"properties\": {\n      \"name\": { \"type\": \"string\" }, \"angle\": { \"type\": \"string\" }, \"format\": { \"type\": \"string\" }, \"hook\": { \"type\": \"string\" },\n      \"beats\": { \"type\": \"array\", \"items\": { \"type\": \"string\" }, \"description\": \"3 to 4 beats\" },\n      \"cta\": { \"type\": \"string\" }, \"evidence\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } } },\n      \"required\": [\"name\", \"angle\", \"format\", \"hook\", \"beats\", \"cta\", \"evidence\"] } },\n    \"watchNextWeek\": { \"type\": \"array\", \"items\": { \"type\": \"string\" }, \"description\": \"2 to 3 things to check next week\" }\n  },\n  \"required\": [\"headline\", \"operatorBrief\", \"findings\", \"rivalPlays\", \"hooksToTest\", \"briefs\", \"watchNextWeek\"]\n}\n"
+      },
+      "id": "ca7f3e20-1eda-5bba-860d-384dd222c736",
+      "name": "Rival File structure",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2020,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Renders the brief and the evidence pack as one email-safe HTML report. Every [E#] chip links to its source.\nconst { pack, evidence } = $('Build the evidence pack').first().json;\nconst brief = $json.output ?? $json;\nconst esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst num = (n) => (n == null || n === '' ? '—' : Number(n).toLocaleString('en-US', { maximumFractionDigits: 1 }));\nconst money = (n) => (n == null ? '—' : '$' + num(n));\nconst ink = '#14161a', muted = '#5f6673', line = '#e6e8ec', accent = '#1f6feb', soft = '#f5f7fa';\nconst font = \"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;\";\nconst chips = (ids) => (ids ?? []).map((id) => {\n  const e = evidence[Number(String(id).replace(/\\D/g, '')) - 1];\n  if (!e) return '';\n  const label = esc(`${e.brand}: ${e.label}`);\n  return e.url\n    ? `<a href=\"${esc(e.url)}\" title=\"${label}\" style=\"display:inline-block;margin:0 4px 4px 0;padding:1px 6px;border:1px solid ${line};border-radius:10px;color:${accent};text-decoration:none;font-size:11px;\">${esc(id)}</a>`\n    : `<span title=\"${label}\" style=\"display:inline-block;margin:0 4px 4px 0;padding:1px 6px;border:1px solid ${line};border-radius:10px;color:${muted};font-size:11px;\">${esc(id)}</span>`;\n}).join('');\nconst h2 = (t) => `<h2 style=\"margin:32px 0 12px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:${muted};\">${esc(t)}</h2>`;\n\n// Scoreboard: you first, then each rival. A metric no brand has is left out.\nconst boards = [pack.you, ...pack.rivals.map((r) => r.scoreboard)].filter(Boolean);\nconst metrics = [\n  ['Live Meta ads', (b) => num(b.metaAdsLive)],\n  ['New Meta ads, 7 days', (b) => num(b.metaAdsNew7d)],\n  ['Meta ads stopped, 30 days', (b) => num(b.metaAdsStopped30d)],\n  ['Average ad lifespan', (b) => (b.avgAdLifespanDays == null ? '—' : `${num(b.avgAdLifespanDays)} days`)],\n  ['Live video / image ads', (b) => (b.liveVideoAds == null ? '—' : `${num(b.liveVideoAds)} / ${num(b.liveImageAds)}`)],\n  ['Ad networks', (b) => (b.adNetworks?.length ? esc(b.adNetworks.join(', ')) : '—')],\n  ['Monthly visits', (b) => (b.monthlyVisits == null ? '—' : `${num(b.monthlyVisits)}${b.visitsChangePct == null ? '' : ` <span style=\"color:${b.visitsChangePct >= 0 ? '#1a7f37' : '#cf222e'};\">${b.visitsChangePct >= 0 ? '+' : ''}${b.visitsChangePct}%</span>`}`)],\n  ['Reviews · rating', (b) => (b.reviews == null ? '—' : `${num(b.reviews)} · ${b.rating ?? '—'}`)],\n  ['Products · median price', (b) => (b.products == null ? '—' : `${num(b.products)} · ${money(b.medianPrice)}`)],\n  ['TikTok Shop units, 30 days', (b) => num(b.tiktokShopUnits30d)],\n  ['Subscription products', (b) => num(b.subscriptionProducts)],\n  ['Live store split tests', (b) => num(b.runningSplitTests)],\n  ['Revenue, 30 days (estimate)', (b) => money(b.revenue30dEstimate)],\n  ['Meta ad spend, 30 days (estimate)', (b) => money(b.metaAdSpend30dEstimate)],\n].filter(([, f]) => boards.some((b) => f(b) !== '—'));\nconst th = (b, i) => `<th style=\"padding:8px 10px;text-align:right;font-size:12px;border-bottom:2px solid ${i === 0 && pack.you ? accent : line};color:${ink};\">${esc(b.brand)}${i === 0 && pack.you ? '<div style=\"font-weight:400;color:' + accent + ';font-size:11px;\">you</div>' : ''}</th>`;\nconst scoreboard = boards.length ? `\n${h2('Scoreboard')}\n<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\" style=\"border-collapse:collapse;font-size:13px;\">\n  <tr><th></th>${boards.map(th).join('')}</tr>\n  ${metrics.map(([name, f]) => `<tr><td style=\"padding:7px 10px 7px 0;color:${muted};border-bottom:1px solid ${line};\">${name}</td>${boards.map((b, i) => `<td style=\"padding:7px 10px;text-align:right;border-bottom:1px solid ${line};${i === 0 && pack.you ? 'background:' + soft + ';font-weight:600;' : ''}\">${f(b)}</td>`).join('')}</tr>`).join('')}\n  <tr><td style=\"padding-top:6px;font-size:11px;color:${muted};\">Sources</td>${boards.map((b) => `<td style=\"padding-top:6px;text-align:right;\">${chips([b.id])}</td>`).join('')}</tr>\n</table>` : '';\n\nconst findings = (brief.findings ?? []).map((f, i) => `\n<tr><td style=\"padding:12px 0;border-bottom:1px solid ${line};\">\n  <div style=\"font-size:15px;font-weight:600;color:${ink};\">${i + 1}. ${esc(f.title)}</div>\n  <div style=\"margin:4px 0 6px;font-size:14px;line-height:1.5;color:${ink};\">${esc(f.detail)}</div>${chips(f.evidence)}\n</td></tr>`).join('');\n\nconst badge = { high: '#cf222e', medium: '#9a6700', low: '#1a7f37' };\nconst plays = (brief.rivalPlays ?? []).map((p) => `\n<tr><td style=\"padding:10px 0;border-bottom:1px solid ${line};font-size:14px;line-height:1.5;\">\n  <span style=\"display:inline-block;min-width:54px;margin-right:8px;padding:1px 6px;border-radius:4px;background:${badge[p.threat] ?? muted};color:#fff;font-size:11px;text-align:center;text-transform:uppercase;\">${esc(p.threat)}</span>\n  <b>${esc(p.brand)}</b>: ${esc(p.play)}<div style=\"margin-top:4px;\">${chips(p.evidence)}</div>\n</td></tr>`).join('');\n\n// The ads each rival has kept live longest, with their creative.\nconst proven = pack.rivals.filter((r) => r.provenAds.length).map((r) => `\n<div style=\"margin:16px 0 6px;font-size:14px;font-weight:600;\">${esc(r.scoreboard?.brand ?? r.domain)}</div>\n<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\"><tr>\n${r.provenAds.slice(0, 3).map((a) => {\n  const e = evidence[Number(a.id.slice(1)) - 1];\n  return `<td valign=\"top\" width=\"33%\" style=\"padding:0 8px 8px 0;\">\n    <a href=\"${esc(e.url)}\" style=\"text-decoration:none;color:${ink};\">\n      ${e.image ? `<img src=\"${esc(e.image)}\" width=\"180\" height=\"180\" style=\"display:block;width:180px;max-width:100%;height:180px;object-fit:cover;border-radius:6px;border:1px solid ${line};\" alt=\"\">` : ''}\n      <div style=\"margin-top:6px;font-size:12px;color:${accent};font-weight:600;\">${num(a.daysLive)} days live · ${esc(a.format ?? '')}</div>\n      <div style=\"font-size:12px;line-height:1.4;\">${esc(a.headline || a.copy).slice(0, 90)}</div>\n    </a></td>`;\n}).join('')}\n</tr></table>`).join('');\n\nconst hooks = (brief.hooksToTest ?? []).map((h) => `\n<tr><td style=\"padding:10px 0;border-bottom:1px solid ${line};\">\n  <div style=\"font-size:15px;font-style:italic;color:${ink};\">\"${esc(h.hook)}\"</div>\n  <div style=\"margin:4px 0;font-size:13px;color:${muted};\">${esc(h.why)}</div>${chips(h.evidence)}\n</td></tr>`).join('');\n\nconst briefs = (brief.briefs ?? []).map((b, i) => `\n<tr><td style=\"padding:14px;border:1px solid ${line};border-radius:8px;background:${soft};\">\n  <div style=\"font-size:12px;color:${muted};text-transform:uppercase;letter-spacing:.06em;\">Brief ${i + 1} · ${esc(b.format)}</div>\n  <div style=\"margin:2px 0 6px;font-size:16px;font-weight:600;\">${esc(b.name)}</div>\n  <div style=\"font-size:13px;color:${muted};margin-bottom:6px;\">${esc(b.angle)}</div>\n  <div style=\"font-size:14px;margin-bottom:6px;\"><b>Hook:</b> \"${esc(b.hook)}\"</div>\n  <ol style=\"margin:0 0 6px 18px;padding:0;font-size:14px;line-height:1.5;\">${(b.beats ?? []).map((x) => `<li>${esc(x)}</li>`).join('')}</ol>\n  <div style=\"font-size:13px;margin-bottom:6px;\"><b>CTA:</b> ${esc(b.cta)}</div>${chips(b.evidence)}\n</td></tr><tr><td style=\"height:10px;\"></td></tr>`).join('');\n\nconst watch = (brief.watchNextWeek ?? []).map((w) => `<li style=\"margin-bottom:4px;\">${esc(w)}</li>`).join('');\nconst youName = pack.you?.brand ?? pack.generatedFor ?? 'You';\nconst rivalsNames = pack.rivals.map((r) => r.scoreboard?.brand ?? r.domain).join(', ');\n\nconst html = `<!doctype html><html><body style=\"margin:0;padding:0;background:#ffffff;\">\n<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\" style=\"${font}color:${ink};\"><tr><td align=\"center\" style=\"padding:24px 12px;\">\n<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"640\" style=\"max-width:640px;width:100%;\">\n<tr><td>\n  <div style=\"font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:${accent};font-weight:700;\">Rival File · ${esc(pack.dataAsOf ?? '')}</div>\n  <div style=\"font-size:13px;color:${muted};margin-top:2px;\">${esc(youName)} against ${esc(rivalsNames)}</div>\n  <h1 style=\"margin:14px 0 10px;font-size:24px;line-height:1.25;\">${esc(brief.headline)}</h1>\n  <p style=\"margin:0;font-size:15px;line-height:1.6;\">${esc(brief.operatorBrief)}</p>\n  ${scoreboard}\n  ${h2('What changed')}<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\">${findings}</table>\n  ${h2('What each rival is betting on')}<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\">${plays}</table>\n  ${proven ? h2('Their longest-running live ads') + proven : ''}\n  ${h2('Hooks to test')}<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\">${hooks}</table>\n  ${h2('Briefs for this week')}<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" width=\"100%\">${briefs}</table>\n  ${watch ? h2('Watch next week') + `<ul style=\"margin:0 0 0 18px;padding:0;font-size:14px;line-height:1.5;\">${watch}</ul>` : ''}\n  <p style=\"margin:32px 0 0;padding-top:12px;border-top:1px solid ${line};font-size:11px;color:${muted};line-height:1.5;\">\n    Every chip links to its source: the ad in the Meta Ad Library, the brand record or the page that changed. Data from StoreQuant on Apify, as of ${esc(pack.dataAsOf ?? 'today')}.\n  </p>\n</td></tr></table></td></tr></table></body></html>`;\n\nreturn [{ json: { subject: `Rival File: ${brief.headline}`, html } }];\n"
+      },
+      "id": "68b5bbdd-cf4e-5475-a2f6-4af70e9bdc0a",
+      "name": "Render the report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.reportTo }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "4059ff2a-e164-5725-ac2d-f1ffa37d4d56",
+      "name": "Email the Rival File",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2460,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Schedule and settings\nRuns every Monday at 7:00. Put your domain, your rivals and the report's address in **Settings**.",
+        "height": 360,
+        "width": 440,
+        "color": 7
+      },
+      "id": "ac98197d-b960-5508-8074-9771e89d2ad8",
+      "name": "Section: schedule and settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Pull the week from StoreQuant on Apify\nBrand records for you and your rivals, their longest-running live ads, the ads they started this week, their top hooks and their moves. A pull that fails is skipped, so one missing source never stops the report.",
+        "height": 360,
+        "width": 1100,
+        "color": 7
+      },
+      "id": "9bd83d05-f824-5b93-af45-f85f486570ef",
+      "name": "Section: pull",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        440,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Build the evidence pack\nScoreboard per brand, then per rival: proven ads, this week's launches, landing pages, hooks and moves. Every fact gets an id the AI must cite.",
+        "height": 420,
+        "width": 220,
+        "color": 7
+      },
+      "id": "13722560-3018-5421-ab32-70c3a179ad36",
+      "name": "Section: evidence",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Write the brief\nGemini writes the headline, findings, rival plays, hooks and briefs from the pack only, as structured JSON.",
+        "height": 560,
+        "width": 400,
+        "color": 7
+      },
+      "id": "59b7d129-a072-5f8b-80af-55a7d88e2de0",
+      "name": "Section: write",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. Render and send\nOne HTML email: scoreboard, brief, the rivals' best ads with creatives, and a source link on every claim.",
+        "height": 360,
+        "width": 440,
+        "color": 7
+      },
+      "id": "27768a33-2f12-5920-88ab-f13273cd629b",
+      "name": "Section: send",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2200,
+        -180
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday at 7": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get brand records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get brand records": {
+      "main": [
+        [
+          {
+            "node": "Get rivals' longest-running live ads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get rivals' longest-running live ads": {
+      "main": [
+        [
+          {
+            "node": "Get ads rivals started this week",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get ads rivals started this week": {
+      "main": [
+        [
+          {
+            "node": "Get rivals' top hooks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get rivals' top hooks": {
+      "main": [
+        [
+          {
+            "node": "Get rivals' moves this week",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get rivals' moves this week": {
+      "main": [
+        [
+          {
+            "node": "Build the evidence pack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build the evidence pack": {
+      "main": [
+        [
+          {
+            "node": "Write the Rival File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the Rival File": {
+      "main": [
+        [
+          {
+            "node": "Render the report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render the report": {
+      "main": [
+        [
+          {
+            "node": "Email the Rival File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini chat model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write the Rival File",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rival File structure": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Write the Rival File",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
