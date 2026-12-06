@@ -1,18 +1,19 @@
 {
-  "name": "Winning ads in your niche to a Google Sheet every Monday",
+  "name": "Build a weekly Facebook ad swipe file in Google Sheets from your niche's winning ads",
   "nodes": [
     {
       "parameters": {
-        "content": "## Winning ads in your niche, every Monday\nRuns [Winning Ads Finder](https://apify.com/storequant/winning-ads-finder) for your category and appends the highest-scored live Facebook and Instagram ads to a swipe-file sheet: win score, brand, headline, copy, video and landing page.\n\n**Set up**\n1. Add your Apify API token.\n2. Set `categories` (skincare, supplements, pet supplies, apparel...).\n3. Connect Google Sheets and paste the sheet URL.",
-        "height": 300,
-        "width": 420
+        "content": "## A swipe file of your niche's winning ads, refreshed weekly\n\n### How it works\nThis workflow helps creative strategists and media buyers keep a swipe file of the Facebook and Instagram ads that are working in their niche. Every Monday it runs the [Winning Ads Finder](https://apify.com/storequant/winning-ads-finder) actor for your categories or keywords and keeps live ads above your win score and age, with a cap per brand so one big spender does not fill the file. Each ad becomes one row with an inline thumbnail, win score, days running, brand, headline, copy, call to action and links to the video, landing page and Ad Library. Rows are matched on the Ad Library link: an ad already in the file gets its score and days running updated, new winners are appended. If the Apify run fails, the execution stops with a clear error.\n\n### Setup\n1. Install the [Apify community node](https://www.npmjs.com/package/@apify/n8n-nodes-apify) (`@apify/n8n-nodes-apify`, verified, tested with 0.9.1 on n8n 3.4). On n8n Cloud it is already available.\n2. Create an Apify account (the free plan includes $5 of monthly usage) and add its API token as an Apify credential.\n3. Create a Google Sheet with a tab named `Swipe file`.\n4. Connect Google Sheets and pick that sheet in **Add or update ads in the swipe file**.\n5. In **Settings**, set your categories or keywords and the thresholds, then run it once.\n\n### Customization\nUse `keywords` (bundle, free shipping, collagen) instead of categories, or set `format` to video. Each winning ad costs $0.05 in Apify, so `maxAds` caps the bill.",
+        "height": 820,
+        "width": 600
       },
-      "name": "About this workflow",
+      "id": "5bedd548-7206-578e-b833-f510c09fdf1c",
+      "name": "Template overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -40,
-        -340
+        -760,
+        -160
       ]
     },
     {
@@ -29,11 +30,65 @@
           ]
         }
       },
-      "name": "Every Monday",
+      "id": "cf70a7ed-621e-58c8-9f8e-dbf6e4a41c53",
+      "name": "Every Monday at 8",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
         0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5d7a88e4-dd81-5227-b4b8-d3885ce12216",
+              "name": "categories",
+              "value": "skincare",
+              "type": "string"
+            },
+            {
+              "id": "49192b9c-c301-5507-9f80-75643749f116",
+              "name": "keywords",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "c6a7580e-3343-518d-9cae-833e6bc43379",
+              "name": "minWinScore",
+              "value": 81,
+              "type": "number"
+            },
+            {
+              "id": "65ef200f-8f26-5112-a49b-28b3e55c68e8",
+              "name": "minDaysRunning",
+              "value": 14,
+              "type": "number"
+            },
+            {
+              "id": "5c2c3930-f9fa-59af-815b-717cf947c3ed",
+              "name": "maxAdsPerBrand",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "38685d8b-caa1-5e16-8968-2710cc993f5b",
+              "name": "maxAds",
+              "value": 50,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b4f6e7df-abda-5300-bc18-bf8ce6b25d4c",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
         0
       ]
     },
@@ -50,76 +105,190 @@
           "cachedResultName": "storequant/winning-ads-finder"
         },
         "actorInputMode": "json",
-        "customBody": "{\n  \"categories\": [\n    \"skincare\"\n  ],\n  \"maxResults\": 100\n}",
+        "customBody": "={{ JSON.stringify(Object.assign({ minWinScore: $json.minWinScore, minDaysRunning: $json.minDaysRunning, maxAdsPerBrand: $json.maxAdsPerBrand, onlyActive: true, maxResults: $json.maxAds }, $json.keywords ? { keywords: String($('Settings').first().json.keywords).split(',').map((s) => s.trim()).filter(Boolean) } : { categories: String($('Settings').first().json.categories).split(',').map((s) => s.trim()).filter(Boolean) })) }}",
         "memory": 256
       },
-      "name": "Winning ads this week",
+      "id": "485a5408-8a62-5405-8fb5-51c560fef70e",
+      "name": "Get this week's winning ads",
       "type": "@apify/n8n-nodes-apify.apify",
       "typeVersion": 2,
       "position": [
-        260,
+        480,
         0
       ],
-      "credentials": {
-        "apifyApi": {
-          "id": "",
-          "name": "Apify account"
-        }
-      }
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "operation": "append",
+        "jsCode": "// One row per ad; the thumbnail is an IMAGE() formula so the sheet shows the creative inline.\nconst today = new Date().toISOString().slice(0, 10);\nconst clip = (t, n) => { t = String(t ?? '').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };\nreturn $input.all().map(({ json: ad }) => {\n  const thumb = ad.imageUrls?.[0] || ad.videoPreviewUrls?.[0] || '';\n  return { json: {\n    ad_id: `'${ad.adArchiveID}`, // kept as text: Sheets rounds 16-digit numbers\n    thumbnail: thumb ? `=IMAGE(\"${thumb}\")` : '',\n    win_score: ad.winScore,\n    days_running: ad.daysRunning,\n    brand: ad.brandName || ad.pageName,\n    brand_domain: ad.brandDomain || '',\n    format: ad.format,\n    headline: clip(ad.title, 200),\n    copy: clip(ad.body, 1000),\n    cta: ad.ctaText || '',\n    started: ad.startDate,\n    landing_page: ad.linkUrl || '',\n    video: ad.videoUrls?.[0] || '',\n    ad_library: ad.adLibraryURL,\n    niche: ad.inputValue,\n    last_refreshed: today,\n  } };\n});\n"
+      },
+      "id": "c6622a1f-d032-5024-ad36-8389d597dc56",
+      "name": "Shape swipe file rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
         "documentId": {
           "__rl": true,
-          "mode": "url",
+          "mode": "list",
           "value": ""
         },
         "sheetName": {
           "__rl": true,
           "mode": "name",
-          "value": "Sheet1"
+          "value": "Swipe file"
         },
         "columns": {
           "mappingMode": "autoMapInputData",
           "value": {},
-          "matchingColumns": [],
+          "matchingColumns": [
+            "ad_library"
+          ],
           "schema": []
         },
-        "options": {}
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
       },
-      "name": "Append to the swipe file",
+      "id": "c8a79aec-cb16-5d07-9664-de5a29e07488",
+      "name": "Add or update ads in the swipe file",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        520,
-        0
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "",
-          "name": "Google Sheets account"
-        }
-      }
+        960,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=The winning ads pull failed: {{ $json.error?.message ?? $json.error ?? 'unknown error' }}"
+      },
+      "id": "dda0a227-4013-588d-ae22-81565a4ccf94",
+      "name": "Stop with the Apify error",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Schedule and thresholds\nRuns every Monday. Categories or keywords, win score, age and the per-brand cap are applied by the actor.",
+        "height": 360,
+        "width": 520,
+        "color": 7
+      },
+      "id": "b813dac2-03c3-57f4-81fd-842e6b6a414b",
+      "name": "Section: schedule and settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Pull winners and shape rows\nOne row per ad, with the creative shown inline through an IMAGE() formula.",
+        "height": 360,
+        "width": 520,
+        "color": 7
+      },
+      "id": "39095102-cf52-54f8-9881-d21aaa4d4807",
+      "name": "Section: pull and shape",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Add or update\nMatches on the Ad Library link: known ads get fresh scores and days running, new winners are appended.",
+        "height": 360,
+        "width": 280,
+        "color": 7
+      },
+      "id": "a574a889-fde9-5252-936f-b08e2ade0302",
+      "name": "Section: upsert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## If the pull fails\nThe execution stops with the Apify error so it shows as failed (and reaches your error workflow).",
+        "height": 320,
+        "width": 280,
+        "color": 7
+      },
+      "id": "a934c48c-454a-5065-9f61-0bf6561d1c1b",
+      "name": "Section: failure",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        160
+      ]
     }
   ],
   "connections": {
-    "Every Monday": {
+    "Every Monday at 8": {
       "main": [
         [
           {
-            "node": "Winning ads this week",
+            "node": "Settings",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Winning ads this week": {
+    "Settings": {
       "main": [
         [
           {
-            "node": "Append to the swipe file",
+            "node": "Get this week's winning ads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get this week's winning ads": {
+      "main": [
+        [
+          {
+            "node": "Shape swipe file rows",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop with the Apify error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape swipe file rows": {
+      "main": [
+        [
+          {
+            "node": "Add or update ads in the swipe file",
             "type": "main",
             "index": 0
           }
@@ -130,5 +299,8 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "pinData": {}
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
 }

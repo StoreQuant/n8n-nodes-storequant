@@ -1,18 +1,19 @@
 {
-  "name": "Stores that started advertising on Meta to Slack every morning",
+  "name": "Send a daily Slack lead list of online stores that just started Meta ads",
   "nodes": [
     {
       "parameters": {
-        "content": "## New Meta advertisers, every morning\nRuns [New Advertisers Finder](https://apify.com/storequant/new-advertisers-finder): the stores whose first Facebook or Instagram ad started in the last day, with platform, plan and sales estimate. A daily lead list for agencies and SaaS selling to ecommerce.\n\n**Set up**\n1. Add your Apify API token.\n2. Narrow it with `platform`, `countries` or `storeCategory`.\n3. Connect Slack and pick the channel.",
-        "height": 300,
-        "width": 420
+        "content": "## New Meta advertisers as a daily lead list\n\n### How it works\nThis workflow helps agencies, freelancers and SaaS teams that sell to ecommerce brands reach a store the week it starts paying for ads. Every morning it runs the [New Advertisers Finder](https://apify.com/storequant/new-advertisers-finder) actor for online stores whose first Facebook or Instagram ad started in the last 7 days, filtered by platform, country, category and how many ads they run now. The actor returns only stores it has not returned before, and the workflow skips any store already sent, so each lead arrives once. The leads are ranked by ads running and estimated sales and posted as one Slack message: store, platform and plan, country, estimated sales and visits, apps, and buttons to the store, its first ad and its Facebook page. A day with no matching store posts nothing. If the Apify run fails, a warning goes to the same channel.\n\n### Setup\n1. Install the [Apify community node](https://www.npmjs.com/package/@apify/n8n-nodes-apify) (`@apify/n8n-nodes-apify`, verified, tested with 0.9.1 on n8n 3.4). On n8n Cloud it is already available.\n2. Create an Apify account (the free plan includes $5 of monthly usage) and add its API token as an Apify credential.\n3. Connect Slack and invite the app to your channel.\n4. In **Settings**, choose the platform, countries, category words, minimum ads and the channel.\n5. Run it once, check the channel, then activate the workflow.\n\n### Customization\nRaise `minActiveAds` or set `minMonthlySalesUsd` for bigger accounts. Each store returned costs $0.07 in Apify, so the filters keep the bill down.",
+        "height": 820,
+        "width": 600
       },
-      "name": "About this workflow",
+      "id": "06240357-d7a4-589c-8217-b2acd386270f",
+      "name": "Template overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -40,
-        -340
+        -760,
+        -160
       ]
     },
     {
@@ -20,16 +21,77 @@
         "rule": {
           "interval": [
             {
-              "triggerAtHour": 8
+              "triggerAtHour": 8,
+              "triggerAtMinute": 30
             }
           ]
         }
       },
-      "name": "Every morning",
+      "id": "d9379d2f-fb09-5535-ac8f-bdf28dba8635",
+      "name": "Every morning at 8:30",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
         0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "35ac700c-c8c3-5c57-92ea-eb2b87486122",
+              "name": "platform",
+              "value": "shopify",
+              "type": "string"
+            },
+            {
+              "id": "5f12ff59-e784-5526-9ca9-2d49fd269fdb",
+              "name": "countries",
+              "value": "US",
+              "type": "string"
+            },
+            {
+              "id": "422aaad2-00ee-532a-aa09-3ae98fbd5811",
+              "name": "storeCategory",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "1f77f07a-4c93-5e0b-8162-e33bf40d9c1b",
+              "name": "minActiveAds",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "c6fd4578-165e-562e-b5d3-07506dca96ab",
+              "name": "minMonthlySalesUsd",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "8d2ffcd8-63a4-54ae-9c00-8817b6ec585f",
+              "name": "maxLeads",
+              "value": 25,
+              "type": "number"
+            },
+            {
+              "id": "b2c1c814-379e-53e5-8a50-921add7c2eb6",
+              "name": "slackChannel",
+              "value": "#leads",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fcff731d-e9e3-50d0-a007-65b06eee7095",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
         0
       ]
     },
@@ -46,33 +108,45 @@
           "cachedResultName": "storequant/new-advertisers-finder"
         },
         "actorInputMode": "json",
-        "customBody": "{\n  \"startedSince\": \"1 day\",\n  \"platform\": \"shopify\",\n  \"countries\": [\n    \"US\"\n  ],\n  \"maxResults\": 200\n}",
+        "customBody": "={{ JSON.stringify(Object.assign({ startedSince: '7 days', continueFromLastRun: true, storesOnly: true, platform: $json.platform || 'any', countries: String($('Settings').first().json.countries).split(',').map((s) => s.trim()).filter(Boolean), minActiveAds: $json.minActiveAds, sortBy: 'activeAds', maxResults: $json.maxLeads }, $json.storeCategory ? { storeCategory: $json.storeCategory } : {}, $json.minMonthlySalesUsd ? { minMonthlySalesUsd: $json.minMonthlySalesUsd } : {})) }}",
         "memory": 256
       },
-      "name": "Stores that just started advertising",
+      "id": "5b093cd3-3304-50a1-b6e3-7de20901a5d0",
+      "name": "Find stores that started Meta ads this week",
       "type": "@apify/n8n-nodes-apify.apify",
       "typeVersion": 2,
       "position": [
-        260,
+        480,
         0
       ],
-      "credentials": {
-        "apifyApi": {
-          "id": "",
-          "name": "Apify account"
-        }
-      }
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "jsCode": "const items = $input.all().map((i) => i.json);\nconst lines = items.map((a) => `• *${a.pageName || a.domain}* ${a.domain}: ${a.adsTotal} ads launched, ${a.platform}${a.estimatedMonthlySalesUsd ? ', est. $' + a.estimatedMonthlySalesUsd + ' a month' : ''} ${a.firstAdUrl || ''}`);\nreturn [{ json: { text: `*${items.length} stores started advertising on Meta yesterday*\\n` + lines.join('\\n') } }];"
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.domain }}",
+        "options": {}
       },
-      "name": "One Slack digest",
+      "id": "a0a93414-2acc-5581-95ce-7b0daf8d481a",
+      "name": "Skip stores already sent",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        720,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Rank by ads running, then estimated sales; one Slack message with a card per store (Slack allows 50 blocks).\nconst clip = (t, n) => { t = String(t ?? '').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };\nconst esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst num = (n) => (n == null ? null : Number(n).toLocaleString('en-US'));\nconst leads = $input.all().map((i) => i.json)\n  .sort((a, b) => (b.activeAds ?? b.adsTotal ?? 0) - (a.activeAds ?? a.adsTotal ?? 0) || (b.estimatedMonthlySalesUsd ?? 0) - (a.estimatedMonthlySalesUsd ?? 0));\nconst shown = leads.slice(0, 15);\nconst blocks = [{ type: 'header', text: { type: 'plain_text', text: `${leads.length} store${leads.length === 1 ? '' : 's'} started Meta ads this week` } }];\nfor (const s of shown) {\n  const facts = [\n    [s.platform, s.plan].filter(Boolean).join(' · '),\n    s.country,\n    `${s.activeAds ?? s.adsTotal} ads running`,\n    s.estimatedMonthlySalesUsd ? `~$${num(s.estimatedMonthlySalesUsd)}/mo sales` : null,\n    s.estimatedMonthlyVisits ? `${num(s.estimatedMonthlyVisits)} visits/mo` : null,\n  ].filter(Boolean).join('  ·  ');\n  const apps = (s.technologies || []).slice(0, 8).join(', ');\n  blocks.push({ type: 'section', text: { type: 'mrkdwn', text: clip(`*${esc(s.storeName || s.pageName || s.domain)}*  ${s.domain}\\n${esc(facts)}${apps ? `\\n_${esc(apps)}_` : ''}`, 2900) } });\n  const buttons = [{ type: 'button', text: { type: 'plain_text', text: 'Store' }, url: `https://${s.domain}` }];\n  if (s.firstAdUrl) buttons.push({ type: 'button', text: { type: 'plain_text', text: 'First ad' }, url: s.firstAdUrl });\n  if (s.pageUrl) buttons.push({ type: 'button', text: { type: 'plain_text', text: 'Facebook page' }, url: s.pageUrl });\n  blocks.push({ type: 'actions', elements: buttons });\n}\nif (leads.length > shown.length) blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: `+${leads.length - shown.length} more: raise the filters in Settings to narrow the list.` }] });\nreturn [{ json: { text: `${leads.length} new Meta advertisers`, blocks } }];\n"
+      },
+      "id": "5a873324-5c03-5f83-9969-2d230cc4fb16",
+      "name": "Rank leads into one Slack message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        520,
-        0
+        960,
+        -20
       ]
     },
     {
@@ -81,54 +155,168 @@
         "channelId": {
           "__rl": true,
           "mode": "name",
-          "value": "#leads"
+          "value": "={{ $('Settings').first().json.slackChannel }}"
         },
+        "messageType": "block",
+        "blocksUi": "={{ JSON.stringify({ blocks: $json.blocks }) }}",
         "text": "={{ $json.text }}",
-        "otherOptions": {}
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
       },
-      "name": "Post to Slack",
+      "id": "7bbef9ca-c980-5802-925a-da5ad725ee69",
+      "name": "Post the lead list",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        780,
-        0
-      ],
-      "credentials": {
-        "slackApi": {
-          "id": "",
-          "name": "Slack account"
+        1200,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.slackChannel }}"
+        },
+        "text": "=:warning: The new advertiser search failed: {{ $json.error?.message ?? $json.error ?? 'unknown error' }}. Open the execution in n8n and the run in Apify Console to see why.",
+        "otherOptions": {
+          "includeLinkToWorkflow": true
         }
-      }
+      },
+      "id": "e10caddd-c853-5fdf-9d41-3d88ed155413",
+      "name": "Warn the channel the search failed",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Schedule and filters\nRuns at 8:30 every day. Platform, countries, category, minimum ads and sales are applied by the actor before it charges.",
+        "height": 360,
+        "width": 520,
+        "color": 7
+      },
+      "id": "6bb7fd50-5304-5042-8db9-f023196f8662",
+      "name": "Section: schedule and settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Find new advertisers, skip repeats\nStores sent on an earlier day are dropped, so each lead arrives once.",
+        "height": 360,
+        "width": 520,
+        "color": 7
+      },
+      "id": "ed31f009-4c04-5394-8c7b-8996b4161ea3",
+      "name": "Section: search and dedupe",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Rank and post\nSorts by ads running and estimated sales, then posts one message with a card and buttons per store.",
+        "height": 360,
+        "width": 520,
+        "color": 7
+      },
+      "id": "b94bfb7d-4120-5d2b-a0ae-3d14f24463d5",
+      "name": "Section: format and post",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## If the search fails\nA failed Apify run posts a warning to the channel instead of failing silently.",
+        "height": 320,
+        "width": 280,
+        "color": 7
+      },
+      "id": "2a1b713a-bbca-5cbf-aa7c-ac0b284fc15d",
+      "name": "Section: failure alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        160
+      ]
     }
   ],
   "connections": {
-    "Every morning": {
+    "Every morning at 8:30": {
       "main": [
         [
           {
-            "node": "Stores that just started advertising",
+            "node": "Settings",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Stores that just started advertising": {
+    "Settings": {
       "main": [
         [
           {
-            "node": "One Slack digest",
+            "node": "Find stores that started Meta ads this week",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "One Slack digest": {
+    "Find stores that started Meta ads this week": {
       "main": [
         [
           {
-            "node": "Post to Slack",
+            "node": "Skip stores already sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Warn the channel the search failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip stores already sent": {
+      "main": [
+        [
+          {
+            "node": "Rank leads into one Slack message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rank leads into one Slack message": {
+      "main": [
+        [
+          {
+            "node": "Post the lead list",
             "type": "main",
             "index": 0
           }
@@ -139,5 +327,8 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "pinData": {}
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
 }

@@ -1,23 +1,25 @@
 {
-  "name": "Enrich a Google Sheet of store domains with ads, revenue and traffic",
+  "name": "Enrich a Google Sheet of store domains with ads, traffic, tech stack and revenue",
   "nodes": [
     {
       "parameters": {
-        "content": "## Enrich a sheet of domains\nReads a `domain` column from Google Sheets, runs [Domain to Brand Intelligence](https://apify.com/storequant/domain-to-brand-intelligence) on each and appends one row per brand: Meta and Google ads, store platform and plan, apps, traffic, reviews, revenue and ad spend estimates.\n\n**Set up**\n1. Add your Apify API token.\n2. Connect Google Sheets; the `Domains` tab needs a `domain` column, results go to the `Enriched` tab.",
-        "height": 300,
-        "width": 420
+        "content": "## Enrich a sheet of store domains\n\n### How it works\nThis workflow helps sales, partnerships and investment teams turn a plain list of ecommerce domains into a researched account list. It reads the `domain` column of your `Domains` tab, cleans each entry (full URLs, `www.`, capitals and repeats are fine), and runs the [Domain to Brand Intelligence](https://apify.com/storequant/domain-to-brand-intelligence) actor on them in batches of 25. Each brand comes back as one flat row in the `Enriched` tab: category, country, store platform and plan, Meta ads running and launched in 30 days, ad networks, monthly visits and trend, reviews and rating, products and median price, tech stack, TikTok Shop units and a StoreQuant link, plus revenue and ad spend estimates when you turn them on. Domains with no brand found get a row that says so. Rows are matched on `domain`, so a rerun refreshes them instead of duplicating. If an Apify run fails, the execution stops with a clear error.\n\n### Setup\n1. Install the [Apify community node](https://www.npmjs.com/package/@apify/n8n-nodes-apify) (`@apify/n8n-nodes-apify`, verified, tested with 0.9.1 on n8n 3.4). On n8n Cloud it is already available.\n2. Create an Apify account and add its API token as an Apify credential.\n3. In one Google Sheet, make a `Domains` tab with `domain` in A1 and your list below, and an `Enriched` tab with `domain` in A1.\n4. Connect Google Sheets and pick the sheet in both Google Sheets nodes, then run it.\n\n### Customization\nSet `includeEstimates` to true in **Settings** for revenue, orders and ad spend estimates, at an extra Apify charge per brand.",
+        "height": 820,
+        "width": 600
       },
-      "name": "About this workflow",
+      "id": "cd1eba13-ed22-5cd5-ae37-3c473508368c",
+      "name": "Template overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -40,
-        -340
+        -760,
+        -160
       ]
     },
     {
       "parameters": {},
-      "name": "Run it",
+      "id": "1e7dd19d-461f-52bf-87f6-c5651f0465eb",
+      "name": "Run the enrichment",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
@@ -27,9 +29,38 @@
     },
     {
       "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "aba7e575-3c47-5a0d-b484-5149d92bf325",
+              "name": "includeEstimates",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "b3716466-ae4f-5629-9f53-b1714321338f",
+              "name": "batchSize",
+              "value": 25,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fbf72872-6153-5478-b252-102fead9c8a8",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
         "documentId": {
           "__rl": true,
-          "mode": "url",
+          "mode": "list",
           "value": ""
         },
         "sheetName": {
@@ -39,19 +70,27 @@
         },
         "options": {}
       },
+      "id": "9b4516eb-dcde-50b9-8e1a-c85fa85fd0df",
       "name": "Read the domains",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        260,
+        480,
         0
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "",
-          "name": "Google Sheets account"
-        }
-      }
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normalize every entry to a bare domain, drop blanks and repeats, and batch them so each Apify run stays small.\nconst { batchSize } = $('Settings').first().json;\nconst size = Math.max(1, Number(batchSize) || 25);\nconst clean = (v) => String(v ?? '').trim().toLowerCase().replace(/^[a-z]+:\\/\\//, '').replace(/^www\\./, '').split(/[/?#\\s]/)[0];\nconst domains = [...new Set($input.all().map((i) => clean(i.json.domain)).filter((d) => /^[a-z0-9-]+(\\.[a-z0-9-]+)+$/.test(d)))];\nif (!domains.length) throw new Error('No domains found: put them under a \"domain\" header in the Domains tab.');\nconst batches = [];\nfor (let i = 0; i < domains.length; i += size) batches.push({ json: { domains: domains.slice(i, i + size) } });\nreturn batches;\n"
+      },
+      "id": "1e846d45-4006-5c82-88b0-37b4a71c8b7a",
+      "name": "Clean domains and split into batches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ]
     },
     {
       "parameters": {
@@ -66,29 +105,38 @@
           "cachedResultName": "storequant/domain-to-brand-intelligence"
         },
         "actorInputMode": "json",
-        "customBody": "={{ JSON.stringify({ domains: [$json.domain], includeEstimates: true }) }}",
+        "customBody": "={{ JSON.stringify({ domains: $json.domains, includeEstimates: $('Settings').first().json.includeEstimates }) }}",
         "memory": 256
       },
-      "name": "Brand record per domain",
+      "id": "ec58006b-cef0-59df-97d8-cdda01e50cde",
+      "name": "Get the brand record for each batch",
       "type": "@apify/n8n-nodes-apify.apify",
       "typeVersion": 2,
       "position": [
-        520,
+        960,
         0
       ],
-      "credentials": {
-        "apifyApi": {
-          "id": "",
-          "name": "Apify account"
-        }
-      }
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "operation": "append",
+        "jsCode": "// One flat row per brand; every input domain the actor did not return gets a \"not found\" row.\nconst today = new Date().toISOString().slice(0, 10);\nconst asked = $('Clean domains and split into batches').all().flatMap((i) => i.json.domains);\nconst rows = new Map();\nfor (const { json: b } of $input.all()) {\n  const domain = String(b.inputValue || b.domain).toLowerCase().replace(/^www\\./, '');\n  rows.set(domain, {\n    domain,\n    status: 'found',\n    brand: b.brandName ?? '',\n    category: [b.category, b.subcategory].filter(Boolean).join(' / '),\n    country: b.country ?? '',\n    platform: b.storePlatform ?? '',\n    plan: b.store?.plan ?? '',\n    meta_ads_running: b.metaAdsRunning ?? '',\n    meta_ads_new_30d: b.metaAdsNew30d ?? '',\n    ad_networks: (b.adNetworksRunning || []).join(', '),\n    monthly_visits: b.monthlyVisits ?? '',\n    visits_change_pct: b.traffic?.visitsChange != null ? Math.round(b.traffic.visitsChange * 1000) / 10 : '',\n    reviews: b.reviewsTotal ?? '',\n    rating: b.avgRating ?? '',\n    products: b.products ?? '',\n    median_price: b.medianPrice ?? '',\n    tech_stack: (b.techStack || []).map((t) => t.name).slice(0, 25).join(', '),\n    tiktok_shop_units_30d: b.tiktokShopUnits30d ?? '',\n    revenue_30d_estimate: b.revenue30dEstimate ?? '',\n    meta_ad_spend_30d_estimate: b.metaAdSpend30dEstimate ?? '',\n    storequant_url: b.storequantUrl ?? '',\n    enriched_on: today,\n  });\n}\nfor (const d of asked) if (!rows.has(d)) rows.set(d, { domain: d, status: 'no brand found', enriched_on: today });\nreturn [...rows.values()].map((json) => ({ json }));\n"
+      },
+      "id": "9c4ede9a-5fea-51a3-98de-2f9d9072f302",
+      "name": "Flatten records and flag domains not found",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
         "documentId": {
           "__rl": true,
-          "mode": "url",
+          "mode": "list",
           "value": ""
         },
         "sheetName": {
@@ -99,28 +147,115 @@
         "columns": {
           "mappingMode": "autoMapInputData",
           "value": {},
-          "matchingColumns": [],
+          "matchingColumns": [
+            "domain"
+          ],
           "schema": []
         },
-        "options": {}
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
       },
-      "name": "Append to Enriched",
+      "id": "7b9884c7-43b5-5fa8-b6fe-2d79bda1b5c7",
+      "name": "Add or update rows in Enriched",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        780,
-        0
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "",
-          "name": "Google Sheets account"
-        }
-      }
+        1440,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=The brand lookup failed: {{ $json.error?.message ?? $json.error ?? 'unknown error' }}"
+      },
+      "id": "7dda0e0a-d0e9-50af-8dda-3db44e9306cc",
+      "name": "Stop with the Apify error",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Start and settings\nRun it by hand after you paste domains. Turn on estimates or change the batch size in **Settings**.",
+        "height": 360,
+        "width": 520,
+        "color": 7
+      },
+      "id": "1d3e01ad-4f86-5074-8bd9-8cfae2d1a47a",
+      "name": "Section: start and settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Read and clean the list\nAccepts URLs, `www.` and capitals, drops blanks and repeats, and batches 25 domains per run.",
+        "height": 360,
+        "width": 520,
+        "color": 7
+      },
+      "id": "9cbca70e-f86d-5515-8bb0-16fdc594f795",
+      "name": "Section: read and clean",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Enrich and write\nFlattens each brand record into columns, adds a row for domains with no brand, and upserts on `domain`.",
+        "height": 360,
+        "width": 760,
+        "color": 7
+      },
+      "id": "3a22b13d-5851-5bb4-a7f8-c0bf8f0e4810",
+      "name": "Section: enrich and write",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## If a lookup fails\nThe execution stops with the Apify error so it shows as failed (and reaches your error workflow).",
+        "height": 320,
+        "width": 280,
+        "color": 7
+      },
+      "id": "fbfa4d9a-d255-5cfd-a56d-80c71c7fc4aa",
+      "name": "Section: failure",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        160
+      ]
     }
   ],
   "connections": {
-    "Run it": {
+    "Run the enrichment": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
       "main": [
         [
           {
@@ -135,18 +270,47 @@
       "main": [
         [
           {
-            "node": "Brand record per domain",
+            "node": "Clean domains and split into batches",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Brand record per domain": {
+    "Clean domains and split into batches": {
       "main": [
         [
           {
-            "node": "Append to Enriched",
+            "node": "Get the brand record for each batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the brand record for each batch": {
+      "main": [
+        [
+          {
+            "node": "Flatten records and flag domains not found",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop with the Apify error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flatten records and flag domains not found": {
+      "main": [
+        [
+          {
+            "node": "Add or update rows in Enriched",
             "type": "main",
             "index": 0
           }
@@ -157,5 +321,8 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "pinData": {}
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
 }

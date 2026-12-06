@@ -1,18 +1,19 @@
 {
-  "name": "Competitor price cuts and raises to Slack every morning",
+  "name": "Alert Slack when competitors cut or raise Shopify prices, with product images",
   "nodes": [
     {
       "parameters": {
-        "content": "## Competitor price changes, every morning\nRuns [Shopify Price Tracker](https://apify.com/storequant/shopify-price-tracker) on your competitors' stores and posts every price cut and raise of the last day to Slack, with before and after.\n\n**Set up**\n1. Add your Apify API token.\n2. Put your competitors' store domains in `domains`.\n3. Connect Slack and pick the channel.",
-        "height": 300,
-        "width": 420
+        "content": "## Competitor price moves in Slack, every morning\n\n### How it works\nThis workflow helps ecommerce and pricing teams react the day a competitor marks down or raises a product. Every morning it runs the [Shopify Price Tracker](https://apify.com/storequant/shopify-price-tracker) actor on your competitors' stores for the last day, keeping only changes at least as large as your threshold. Changes already posted are skipped. Variants of one product that moved by the same amount are folded into one line, and the biggest moves come first: one Slack message per competitor with the product image, old and new price, percent change, the variants affected and a link to the product. A day without big moves posts nothing. If the Apify run fails, a warning goes to the same channel.\n\n### Setup\n1. Install the [Apify community node](https://www.npmjs.com/package/@apify/n8n-nodes-apify) (`@apify/n8n-nodes-apify`, verified, tested with 0.9.1 on n8n 3.4). On n8n Cloud it is already available.\n2. Create an Apify account (the free plan includes $5 of monthly usage) and add its API token as an Apify credential.\n3. Connect Slack and invite the app to your channel.\n4. In **Settings**, list the competitor store domains, the smallest change worth an alert and the channel.\n5. Run it once, check the channel, then activate the workflow.\n\n### Customization\nSet `includeRaises` to false to hear only about markdowns, or add `productKeyword` to the actor input to watch one product line. Each price change costs $0.002 in Apify.",
+        "height": 820,
+        "width": 600
       },
-      "name": "About this workflow",
+      "id": "3cf1b339-64ef-5cbb-acbc-490592b98034",
+      "name": "Template overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -40,
-        -340
+        -760,
+        -160
       ]
     },
     {
@@ -20,16 +21,58 @@
         "rule": {
           "interval": [
             {
-              "triggerAtHour": 8
+              "triggerAtHour": 9
             }
           ]
         }
       },
-      "name": "Every morning",
+      "id": "23858059-3590-5ce5-bc37-65a1788b2665",
+      "name": "Every morning at 9",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
         0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9d7bd213-55c6-563a-a07c-3d82378d03b4",
+              "name": "competitorDomains",
+              "value": "trueclassictees.com, allbirds.com, wearcommando.com",
+              "type": "string"
+            },
+            {
+              "id": "37e1759e-91d6-5723-894a-6b3b795a3e86",
+              "name": "minChangePercent",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "0dbc1997-cf10-5e58-802f-717bfd0db9de",
+              "name": "includeRaises",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "77deb612-2495-50bd-98cb-2245ad09d143",
+              "name": "slackChannel",
+              "value": "#pricing",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f6ca68e4-32b7-54ed-8699-3fbc0099000c",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
         0
       ]
     },
@@ -46,33 +89,45 @@
           "cachedResultName": "storequant/shopify-price-tracker"
         },
         "actorInputMode": "json",
-        "customBody": "{\n  \"domains\": [\n    \"trueclassictees.com\",\n    \"allbirds.com\",\n    \"wearcommando.com\"\n  ],\n  \"since\": \"1 day\",\n  \"maxResults\": 500\n}",
+        "customBody": "={{ JSON.stringify({ domains: String($('Settings').first().json.competitorDomains).split(',').map((s) => s.trim()).filter(Boolean), since: '1 day', minChangePercent: $json.minChangePercent, changeTypes: $json.includeRaises ? ['price_cut', 'price_raise'] : ['price_cut'], maxResults: 1000 }) }}",
         "memory": 256
       },
-      "name": "Price changes since yesterday",
+      "id": "aad9401d-fc7e-5c85-bb21-e468b9cb5eb0",
+      "name": "Get yesterday's price changes",
       "type": "@apify/n8n-nodes-apify.apify",
       "typeVersion": 2,
       "position": [
-        260,
+        480,
         0
       ],
-      "credentials": {
-        "apifyApi": {
-          "id": "",
-          "name": "Apify account"
-        }
-      }
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "jsCode": "const items = $input.all().map((i) => i.json);\nconst lines = items.map((a) => `• *${a.brandName}* ${a.productTitle}${a.variantTitle ? ' / ' + a.variantTitle : ''}: ${a.priceBefore} > ${a.priceAfter} (${a.changePercent}%) ${a.productUrl}`);\nreturn [{ json: { text: `*${items.length} competitor price changes since yesterday*\\n` + lines.join('\\n') } }];"
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.id }}",
+        "options": {}
       },
-      "name": "One Slack digest",
+      "id": "2441552d-ea7f-54b4-bcbe-9421667ee8e2",
+      "name": "Skip changes already posted",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        720,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Variants of one product that moved by the same amount become one line; biggest moves first, one message per brand.\nconst clip = (t, n) => { t = String(t ?? '').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };\nconst esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst money = (n) => Number(n).toFixed(2).replace(/\\.00$/, '');\nconst products = new Map();\nfor (const { json: c } of $input.all()) {\n  const key = [c.storeDomain, c.productId, c.priceBefore, c.priceAfter].join('|');\n  if (!products.has(key)) products.set(key, { ...c, variants: [] });\n  if (c.variantTitle && c.variantTitle !== 'Default Title') products.get(key).variants.push(c.variantTitle);\n}\nconst byBrand = new Map();\nfor (const p of products.values()) {\n  const brand = p.brandName || p.storeDomain;\n  if (!byBrand.has(brand)) byBrand.set(brand, []);\n  byBrand.get(brand).push(p);\n}\nreturn [...byBrand].map(([brand, list]) => {\n  list.sort((a, b) => Math.abs(b.changePercent) - Math.abs(a.changePercent));\n  const cuts = list.filter((p) => p.changePercent < 0).length;\n  const blocks = [{ type: 'header', text: { type: 'plain_text', text: clip(`${brand}: ${cuts} price cut${cuts === 1 ? '' : 's'}, ${list.length - cuts} raise${list.length - cuts === 1 ? '' : 's'}`, 150) } }];\n  for (const p of list.slice(0, 15)) {\n    const arrow = p.changePercent < 0 ? ':small_red_triangle_down:' : ':small_red_triangle:';\n    const variants = p.variants.length ? `\\n_${esc(clip(p.variants.join(', '), 200))}_` : '';\n    const section = { type: 'section', text: { type: 'mrkdwn', text: `*<${p.productUrl}|${esc(clip(p.productTitle, 120))}>*\\n${arrow} ~${money(p.priceBefore)}~ → *${money(p.priceAfter)}* (${p.changePercent > 0 ? '+' : ''}${Number(p.changePercent).toFixed(1)}%)${variants}` } };\n    if (p.imageUrl) section.accessory = { type: 'image', image_url: p.imageUrl, alt_text: clip(p.productTitle, 200) };\n    blocks.push(section);\n  }\n  if (list.length > 15) blocks.push({ type: 'context', elements: [{ type: 'mrkdwn', text: `+${list.length - 15} more changes at ${esc(brand)}` }] });\n  blocks.push({ type: 'divider' });\n  return { json: { text: `${brand}: ${list.length} price changes`, blocks } };\n});\n"
+      },
+      "id": "e1578c56-75b4-5885-8590-032bb11d81a2",
+      "name": "Fold variants and rank the biggest moves",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        520,
-        0
+        960,
+        -20
       ]
     },
     {
@@ -81,54 +136,168 @@
         "channelId": {
           "__rl": true,
           "mode": "name",
-          "value": "#pricing"
+          "value": "={{ $('Settings').first().json.slackChannel }}"
         },
+        "messageType": "block",
+        "blocksUi": "={{ JSON.stringify({ blocks: $json.blocks }) }}",
         "text": "={{ $json.text }}",
-        "otherOptions": {}
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
       },
-      "name": "Post to Slack",
+      "id": "fb1a304f-c998-5ba1-a247-474811016706",
+      "name": "Post one message per competitor",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        780,
-        0
-      ],
-      "credentials": {
-        "slackApi": {
-          "id": "",
-          "name": "Slack account"
+        1200,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.slackChannel }}"
+        },
+        "text": "=:warning: The competitor price pull failed: {{ $json.error?.message ?? $json.error ?? 'unknown error' }}. Open the execution in n8n and the run in Apify Console to see why.",
+        "otherOptions": {
+          "includeLinkToWorkflow": true
         }
-      }
+      },
+      "id": "0a7e815b-2230-56c6-9f2e-b7598a8cc3f0",
+      "name": "Warn the channel the pull failed",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Schedule and settings\nRuns at 9:00 every day. Set the stores, the smallest move worth an alert and the channel in **Settings**.",
+        "height": 360,
+        "width": 520,
+        "color": 7
+      },
+      "id": "63681edc-579a-5dd2-a269-488c667063a0",
+      "name": "Section: schedule and settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Pull price moves, skip repeats\nThe actor filters by size before it charges. Changes this workflow already posted are dropped.",
+        "height": 360,
+        "width": 520,
+        "color": 7
+      },
+      "id": "498ff1ca-2484-5ad6-875e-5e5b64c9544b",
+      "name": "Section: pull and dedupe",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Rank and post\nFolds variants that moved together, sorts by the size of the move and posts one message per competitor.",
+        "height": 360,
+        "width": 520,
+        "color": 7
+      },
+      "id": "981b4609-9cef-5f0b-b47d-64090d8374cf",
+      "name": "Section: format and post",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## If the pull fails\nA failed Apify run posts a warning to the channel instead of failing silently.",
+        "height": 320,
+        "width": 280,
+        "color": 7
+      },
+      "id": "5ecc33a5-fa46-521e-bc06-7da74a9d39dc",
+      "name": "Section: failure alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        160
+      ]
     }
   ],
   "connections": {
-    "Every morning": {
+    "Every morning at 9": {
       "main": [
         [
           {
-            "node": "Price changes since yesterday",
+            "node": "Settings",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Price changes since yesterday": {
+    "Settings": {
       "main": [
         [
           {
-            "node": "One Slack digest",
+            "node": "Get yesterday's price changes",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "One Slack digest": {
+    "Get yesterday's price changes": {
       "main": [
         [
           {
-            "node": "Post to Slack",
+            "node": "Skip changes already posted",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Warn the channel the pull failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip changes already posted": {
+      "main": [
+        [
+          {
+            "node": "Fold variants and rank the biggest moves",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fold variants and rank the biggest moves": {
+      "main": [
+        [
+          {
+            "node": "Post one message per competitor",
             "type": "main",
             "index": 0
           }
@@ -139,5 +308,8 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "pinData": {}
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
 }

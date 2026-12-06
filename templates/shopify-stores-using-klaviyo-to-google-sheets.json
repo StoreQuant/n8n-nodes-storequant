@@ -1,27 +1,88 @@
 {
-  "name": "Shopify stores using Klaviyo to a Google Sheet",
+  "name": "Keep a Google Sheets lead list of Shopify stores that installed Klaviyo or any app",
   "nodes": [
     {
       "parameters": {
-        "content": "## Shopify stores using Klaviyo, into a sheet\nRuns [Shopify Store Leads](https://apify.com/storequant/shopify-store-leads) for stores that run Klaviyo and appends each one to Google Sheets with plan, country, traffic, apps and Meta ads. Swap `app` for any app (recharge, yotpo, gorgias...).\n\n**Set up**\n1. Add your Apify API token.\n2. Connect Google Sheets and paste the sheet URL.",
-        "height": 300,
-        "width": 420
+        "content": "## Shopify stores using an app, as a living lead list\n\n### How it works\nThis workflow helps agencies and app makers build a prospect list of Shopify stores that run a given app, and keep it fresh. Every Monday it runs the [Shopify Store Leads](https://apify.com/storequant/shopify-store-leads) actor for stores that installed the app in the last month (Klaviyo by default), filtered by country and traffic. Each store becomes one clean row: store, plan, location, monthly visits and sales estimates, Meta ads running, products, average price, apps and a StoreQuant link. Rows are matched on `domain`, so a store already in the sheet is updated rather than added twice, and the sheet grows into a deduplicated lead list. If the Apify run fails, the execution stops with a clear error.\n\n### Setup\n1. Install the [Apify community node](https://www.npmjs.com/package/@apify/n8n-nodes-apify) (`@apify/n8n-nodes-apify`, verified, tested with 0.9.1 on n8n 3.4). On n8n Cloud it is already available.\n2. Create an Apify account (the free plan includes $5 of monthly usage) and add its API token as an Apify credential.\n3. Create a Google Sheet with a tab named `Leads`.\n4. Connect Google Sheets and pick that sheet in **Add or update leads in the sheet**.\n5. In **Settings**, choose the app, countries and minimum monthly visits, then run it once.\n\n### Customization\nSwap `app` for any app slug (recharge, judge_me, gorgias, attentive, yotpo), or set `installedSince` to a longer window for a first big pull. Each store costs $0.004 in Apify.",
+        "height": 820,
+        "width": 600
       },
-      "name": "About this workflow",
+      "id": "27aa9768-92c1-585f-9ccc-172d6634df15",
+      "name": "Template overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -40,
-        -340
+        -760,
+        -160
       ]
     },
     {
-      "parameters": {},
-      "name": "Run it",
-      "type": "n8n-nodes-base.manualTrigger",
-      "typeVersion": 1,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "6db3344a-ce64-5e48-84b3-81af16ea817a",
+      "name": "Every Monday at 7",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
       "position": [
         0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "790a135b-9682-5d20-a111-8ac4823e09a0",
+              "name": "app",
+              "value": "klaviyo",
+              "type": "string"
+            },
+            {
+              "id": "c7e20f9a-de80-57f0-a086-85dd5d6259bb",
+              "name": "installedSince",
+              "value": "30 days",
+              "type": "string"
+            },
+            {
+              "id": "61ecc61c-31fc-5f41-ba15-b60aa2615b6d",
+              "name": "countries",
+              "value": "US",
+              "type": "string"
+            },
+            {
+              "id": "862f9310-e280-563d-9c41-bf61c09e698c",
+              "name": "minMonthlyVisits",
+              "value": 10000,
+              "type": "number"
+            },
+            {
+              "id": "81184d9d-2dea-57d2-a770-f4e1819439db",
+              "name": "maxStores",
+              "value": 500,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "71d51574-d850-5692-abb9-b35cfa2a3246",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
         0
       ]
     },
@@ -38,76 +99,190 @@
           "cachedResultName": "storequant/shopify-store-leads"
         },
         "actorInputMode": "json",
-        "customBody": "{\n  \"app\": \"klaviyo\",\n  \"platform\": \"shopify\",\n  \"countries\": [\n    \"US\"\n  ],\n  \"maxResults\": 500\n}",
+        "customBody": "={{ JSON.stringify({ app: $json.app, appInstalledSince: $json.installedSince, platform: 'shopify', countries: String($('Settings').first().json.countries).split(',').map((s) => s.trim()).filter(Boolean), minMonthlyVisits: $json.minMonthlyVisits, sortBy: 'monthlyVisits', maxResults: $json.maxStores }) }}",
         "memory": 256
       },
-      "name": "Shopify stores using Klaviyo",
+      "id": "8e498ed5-d7bd-5e30-8ba6-b95562b4df45",
+      "name": "Find Shopify stores running the app",
       "type": "@apify/n8n-nodes-apify.apify",
       "typeVersion": 2,
       "position": [
-        260,
+        480,
         0
       ],
-      "credentials": {
-        "apifyApi": {
-          "id": "",
-          "name": "Apify account"
-        }
-      }
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "operation": "append",
+        "jsCode": "// One flat row per store, keyed by domain, with the columns a sales team filters on.\nconst today = new Date().toISOString().slice(0, 10);\nconst { app } = $('Settings').first().json;\nreturn $input.all().map(({ json: s }) => ({ json: {\n  domain: s.domain,\n  store: s.storeName || s.title || '',\n  plan: s.plan || '',\n  country: s.country || '',\n  city: [s.city, s.region].filter(Boolean).join(', '),\n  monthly_visits: s.monthlyVisitsEstimate ?? '',\n  monthly_sales_usd: s.monthlySalesEstimateUsd ?? '',\n  meta_ads_running: s.activeMetaAds ?? 0,\n  products: s.products ?? '',\n  avg_price_usd: s.avgPriceUsd ?? '',\n  employees: s.employees ?? '',\n  apps: (s.apps || []).join(', '),\n  category: (s.categories || []).join(', '),\n  app_found: app,\n  storequant_url: s.storequantUrl || '',\n  last_refreshed: today,\n} }));\n"
+      },
+      "id": "f898bfea-1f21-5fa8-bc43-a90052390670",
+      "name": "Shape one row per store",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
         "documentId": {
           "__rl": true,
-          "mode": "url",
+          "mode": "list",
           "value": ""
         },
         "sheetName": {
           "__rl": true,
           "mode": "name",
-          "value": "Sheet1"
+          "value": "Leads"
         },
         "columns": {
           "mappingMode": "autoMapInputData",
           "value": {},
-          "matchingColumns": [],
+          "matchingColumns": [
+            "domain"
+          ],
           "schema": []
         },
-        "options": {}
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
       },
-      "name": "Append to the sheet",
+      "id": "d40ec030-bcc1-56d8-ab4e-f4576de558bd",
+      "name": "Add or update leads in the sheet",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        520,
-        0
-      ],
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "",
-          "name": "Google Sheets account"
-        }
-      }
+        960,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=The store lead search failed: {{ $json.error?.message ?? $json.error ?? 'unknown error' }}"
+      },
+      "id": "ae84f9f9-d5c8-545b-be6a-93e9c493c54d",
+      "name": "Stop with the Apify error",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        720,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Schedule and filters\nRuns every Monday. App, install window, countries and minimum traffic are applied by the actor before it charges.",
+        "height": 360,
+        "width": 520,
+        "color": 7
+      },
+      "id": "dffc4fd3-84e5-5aa4-9a7e-0f7219f17b15",
+      "name": "Section: schedule and settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Find stores and shape rows\nTurns each store into one flat row with the columns a sales team filters on.",
+        "height": 360,
+        "width": 520,
+        "color": 7
+      },
+      "id": "fc6c1242-18ae-5d34-80b9-04c423639298",
+      "name": "Section: search and shape",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Add or update\nMatches on `domain`: known stores are refreshed, new ones appended, no duplicates.",
+        "height": 360,
+        "width": 280,
+        "color": 7
+      },
+      "id": "69c53631-ac8b-5389-9063-64f7b0692eb2",
+      "name": "Section: upsert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## If the search fails\nThe execution stops with the Apify error so it shows as failed (and reaches your error workflow).",
+        "height": 320,
+        "width": 280,
+        "color": 7
+      },
+      "id": "234ea237-1088-5005-bcaa-4a2a6dbf2868",
+      "name": "Section: failure",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        160
+      ]
     }
   ],
   "connections": {
-    "Run it": {
+    "Every Monday at 7": {
       "main": [
         [
           {
-            "node": "Shopify stores using Klaviyo",
+            "node": "Settings",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Shopify stores using Klaviyo": {
+    "Settings": {
       "main": [
         [
           {
-            "node": "Append to the sheet",
+            "node": "Find Shopify stores running the app",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Shopify stores running the app": {
+      "main": [
+        [
+          {
+            "node": "Shape one row per store",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop with the Apify error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape one row per store": {
+      "main": [
+        [
+          {
+            "node": "Add or update leads in the sheet",
             "type": "main",
             "index": 0
           }
@@ -118,5 +293,8 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "pinData": {}
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
 }

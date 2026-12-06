@@ -64,17 +64,17 @@ Brand operations take the brand's UUID or its public slug (for example `ridge`);
 ### Workflow templates with the StoreQuant actors on Apify
 
 Ready workflows in [`templates/`](templates) run [StoreQuant's Apify actors](https://apify.com/storequant) through the
-official Apify node, with your Apify API token. In n8n: **Workflows > Import from URL** and paste the file's raw URL
+official Apify node (`@apify/n8n-nodes-apify`), with your Apify API token. Each one dedupes across runs and alerts or stops when the Apify run fails. In n8n: **Workflows > Import from URL** and paste the file's raw URL
 (`https://raw.githubusercontent.com/StoreQuant/n8n-nodes-storequant/main/templates/<file>`).
 
 | Template | Actor | Output |
 |---|---|---|
-| [`competitor-new-meta-ads-to-slack.json`](templates/competitor-new-meta-ads-to-slack.json) | [Meta Ads Library History](https://apify.com/storequant/meta-ads-library-history) | Competitors' new Facebook and Instagram ads, one Slack digest every morning |
-| [`competitor-price-changes-to-slack.json`](templates/competitor-price-changes-to-slack.json) | [Shopify Price Tracker](https://apify.com/storequant/shopify-price-tracker) | Every competitor price cut and raise, before and after, every morning |
-| [`new-advertisers-to-slack.json`](templates/new-advertisers-to-slack.json) | [New Advertisers Finder](https://apify.com/storequant/new-advertisers-finder) | Stores that started advertising on Meta yesterday, a daily lead list |
-| [`shopify-stores-using-klaviyo-to-google-sheets.json`](templates/shopify-stores-using-klaviyo-to-google-sheets.json) | [Shopify Store Leads](https://apify.com/storequant/shopify-store-leads) | Shopify stores running Klaviyo (or any app) appended to a sheet |
-| [`weekly-winning-ads-to-google-sheets.json`](templates/weekly-winning-ads-to-google-sheets.json) | [Winning Ads Finder](https://apify.com/storequant/winning-ads-finder) | The week's winning ads in your niche, into a swipe-file sheet every Monday |
-| [`enrich-domains-in-google-sheets.json`](templates/enrich-domains-in-google-sheets.json) | [Domain to Brand Intelligence](https://apify.com/storequant/domain-to-brand-intelligence) | A sheet of domains enriched with ads, store, apps, traffic, revenue and ad spend estimates |
+| [`competitor-new-meta-ads-to-slack.json`](templates/competitor-new-meta-ads-to-slack.json) | [Meta Ads Library History](https://apify.com/storequant/meta-ads-library-history) | Competitors' new Facebook and Instagram ads with creative previews, one Slack message per competitor every morning |
+| [`competitor-price-changes-to-slack.json`](templates/competitor-price-changes-to-slack.json) | [Shopify Price Tracker](https://apify.com/storequant/shopify-price-tracker) | Competitor price cuts and raises above your threshold, biggest first, with product images, every morning |
+| [`new-advertisers-to-slack.json`](templates/new-advertisers-to-slack.json) | [New Advertisers Finder](https://apify.com/storequant/new-advertisers-finder) | Stores that started Meta ads this week, ranked into a daily Slack lead list, each store once |
+| [`shopify-stores-using-klaviyo-to-google-sheets.json`](templates/shopify-stores-using-klaviyo-to-google-sheets.json) | [Shopify Store Leads](https://apify.com/storequant/shopify-store-leads) | Shopify stores that installed Klaviyo (or any app), added or updated in a sheet every Monday |
+| [`weekly-winning-ads-to-google-sheets.json`](templates/weekly-winning-ads-to-google-sheets.json) | [Winning Ads Finder](https://apify.com/storequant/winning-ads-finder) | The week's winning ads in your niche with inline thumbnails, added or updated in a swipe-file sheet every Monday |
+| [`enrich-domains-in-google-sheets.json`](templates/enrich-domains-in-google-sheets.json) | [Domain to Brand Intelligence](https://apify.com/storequant/domain-to-brand-intelligence) | A sheet of domains cleaned, deduplicated and enriched with ads, store, apps, traffic, revenue and ad spend estimates |
 
 ## Resources
 
