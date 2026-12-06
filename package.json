@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-storequant",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "n8n node for StoreQuant: ecommerce competitor intelligence on brands, Meta ads, Shopify stores, tech stacks and signals",
 	"license": "MIT",
 	"homepage": "https://storequant.com",
@@ -17,6 +17,9 @@
 		"name": "StoreQuant",
 		"email": "ops@storequant.com",
 		"url": "https://storequant.com"
+	},
+	"publishConfig": {
+		"access": "public"
 	},
 	"repository": {
 		"type": "git",
