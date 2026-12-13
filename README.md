@@ -80,9 +80,12 @@ official Apify node (`@apify/n8n-nodes-apify`), with your Apify API token. Each 
 ## Resources
 
 - [n8n community nodes documentation](https://docs.n8n.io/integrations/#community-nodes)
-- [StoreQuant API reference (OpenAPI)](https://api.storequant.com/v1/openapi.json)
+- [StoreQuant API documentation](https://api.storequant.com/docs)
+- StoreQuant API reference (OpenAPI): `https://api.storequant.com/v1/openapi.json`. It needs your API key, sent as
+  `Authorization: Bearer <key>`.
 - [StoreQuant n8n workflow templates](https://storequant.com/guides/n8n)
 
 ## Version history
 
+- **0.1.2**: README: the OpenAPI reference needs an API key.
 - **0.1.0**: Brand (search, get, ads, tech stack, store summary, signals, changes), Store (enrich), Ad (search).
