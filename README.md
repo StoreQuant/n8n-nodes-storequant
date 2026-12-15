@@ -69,8 +69,8 @@ official Apify node (`@apify/n8n-nodes-apify`), with your Apify API token. Each 
 
 | Template | Actor | Output |
 |---|---|---|
-| [`weekly-rival-file-email.json`](templates/weekly-rival-file-email.json) | [Domain to Brand Intelligence](https://apify.com/storequant/domain-to-brand-intelligence), [Meta Ads Library History](https://apify.com/storequant/meta-ads-library-history), [Ad Transcripts and Hooks Search](https://apify.com/storequant/ad-transcripts-hooks-search), [Advertiser Trigger Feed](https://apify.com/storequant/advertiser-trigger-feed) | The Rival File every Monday by email: a scoreboard of you against your rivals, a Gemini brief (what changed, what each rival is betting on, hooks and ad briefs to make) citing every source, and the rivals' longest-running ads |
-| [`competitor-new-meta-ads-to-slack.json`](templates/competitor-new-meta-ads-to-slack.json) | [Meta Ads Library History](https://apify.com/storequant/meta-ads-library-history) | Competitors' new Facebook and Instagram ads with creative previews, one Slack message per competitor every morning |
+| [`weekly-rival-file-email.json`](templates/weekly-rival-file-email.json) | [Domain to Brand Intelligence](https://apify.com/storequant/domain-to-brand-intelligence), [Facebook & Instagram Ad History](https://apify.com/storequant/meta-ads-library-history), [Ad Transcripts and Hooks Search](https://apify.com/storequant/ad-transcripts-hooks-search), [Advertiser Trigger Feed](https://apify.com/storequant/advertiser-trigger-feed) | The Rival File every Monday by email: a scoreboard of you against your rivals, a Gemini brief (what changed, what each rival is betting on, hooks and ad briefs to make) citing every source, and the rivals' longest-running ads |
+| [`competitor-new-meta-ads-to-slack.json`](templates/competitor-new-meta-ads-to-slack.json) | [Facebook & Instagram Ad History](https://apify.com/storequant/meta-ads-library-history) | Competitors' new Facebook and Instagram ads with creative previews, one Slack message per competitor every morning |
 | [`competitor-price-changes-to-slack.json`](templates/competitor-price-changes-to-slack.json) | [Shopify Price Tracker](https://apify.com/storequant/shopify-price-tracker) | Competitor price cuts and raises above your threshold, biggest first, with product images, every morning |
 | [`new-advertisers-to-slack.json`](templates/new-advertisers-to-slack.json) | [New Advertisers Finder](https://apify.com/storequant/new-advertisers-finder) | Stores that started Meta ads this week, ranked into a daily Slack lead list, each store once |
 | [`shopify-stores-using-klaviyo-to-google-sheets.json`](templates/shopify-stores-using-klaviyo-to-google-sheets.json) | [Shopify Store Leads](https://apify.com/storequant/shopify-store-leads) | Shopify stores that installed Klaviyo (or any app), added or updated in a sheet every Monday |
@@ -87,5 +87,6 @@ official Apify node (`@apify/n8n-nodes-apify`), with your Apify API token. Each 
 
 ## Version history
 
+- **0.1.3**: Updated README and workflow templates with refreshed actor titles and neutral descriptions.
 - **0.1.2**: README: the OpenAPI reference needs an API key.
 - **0.1.0**: Brand (search, get, ads, tech stack, store summary, signals, changes), Store (enrich), Ad (search).
